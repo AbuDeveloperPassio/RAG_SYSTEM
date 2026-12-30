@@ -172,7 +172,7 @@ function topicScore(question, content) {
   // This prevents nearby pronoun exercises and possessive-pronoun examples
   // from outranking the actual definition chunk.
   if (topic.name === 'pronoun' &&
-      /\\bpronoun\\s+is\\s+used\\s+instead\\s+of\\s+(?:a\\s+)?noun\\b/i.test(text)) {
+      /pronoun\s+is\s+used\s+instead\s+of\s+a\s+noun/i.test(text)) {
     return 1.0;
   }
 
@@ -208,14 +208,14 @@ while (true) {
     const weightedKeyword = weightedKeywordScore(question, chunk.content);
     const topic = topicScore(question, chunk.content);
     const pronounDefinition =
-      /\\bpronoun\\s+is\\s+used\\s+instead\\s+of\\s+(?:a\\s+)?noun\\b/i.test(chunk.content);
+      /pronoun\s+is\s+used\s+instead\s+of\s+a\s+noun/i.test(chunk.content);
     const isContentsPage = contentHasContentsPattern(chunk.content);
 
     const score = similarity * 0.30 +
       keyword * 0.20 +
       weightedKeyword * 0.25 +
       topic * 0.25 +
-      (pronounDefinition && /\\bpronoun\\b/i.test(question) ? 0.45 : 0) -
+      (pronounDefinition && /\bpronoun\b/i.test(question) ? 0.45 : 0) -
       (isContentsPage ? 0.35 : 0);
 
     return {
