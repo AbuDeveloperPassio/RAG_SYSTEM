@@ -1,0 +1,127 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pipeline } from '@huggingface/transformers';
+
+const MODEL = 'Xenova/all-MiniLM-L6-v2';
+const embeddingsPath = path.resolve('extracted', 'Steps_to_Mastery_English_Grammar_embeddings.json');
+
+let chunks = [];
+let embedder;
+
+function cosineSimilarity(a, b) {
+  let dot = 0;
+  for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+  return dot;
+}
+
+function tokenize(text) {
+  return text.toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(word => {
+      if (word.length > 4 && word.endsWith('ies')) return word.slice(0, -3) + 'y';
+      if (word.length > 3 && word.endsWith('s')) return word.slice(0, -1);
+      return word;
+    });
+}
+
+const stopWords = new Set([
+  'what', 'are', 'the', 'how', 'does', 'is', 'a', 'an', 'from',
+  'or', 'in', 'of', 'to', 'and', 'explain', 'this', 'that', 'be',
+  'they', 'it', 'can', 'some', 'many', 'much', 'various'
+]);
+
+function queryWords(question) {
+  return [...new Set(tokenize(question).filter(
+    word => word.length > 2 && !stopWords.has(word)
+  ))];
+}
+
+function keywordScore(question, content) {
+  const words = queryWords(question);
+  const contentWords = new Set(tokenize(content));
+  if (!words.length) return 0;
+  return words.filter(word => contentWords.has(word)).length / words.length;
+}
+
+const topics = [
+  ['noun', /\bnouns?\b/i],
+  ['adjective', /\badjectives?\b/i],
+  ['verb', /\bverbs?\b/i],
+  ['adverb', /\badverbs?\b/i],
+  ['pronoun', /\bpronouns?\b/i],
+  ['article', /\barticles?\b/i],
+  ['preposition', /\bprepositions?\b/i],
+  ['conjunction', /\bconjunctions?\b/i]
+];
+
+function topicScore(question, content) {
+  const topic = topics.find(([, pattern]) => pattern.test(question));
+  if (!topic) return 0;
+  const [name] = topic;
+  const text = content.toLowerCase().replace(/\s+/g, ' ');
+
+  if (/\bformation\b|\bformed\b|\bforming\b|\bform\b/i.test(question)) {
+    const heading = new RegExp('formation\\s+of\\s+' + name + 's?', 'i');
+    const explanation = new RegExp('\\b' + name + 's?\\s+(?:are|may be)\\s+formed\\b', 'i');
+    if (explanation.test(text)) return 1;
+    if (heading.test(text)) return 0.7;
+    return 0;
+  }
+
+  if (name === 'pronoun' &&
+      /pronoun\s+is\s+used\s+instead\s+of\s+a\s+noun/i.test(text)) return 1;
+
+  const definition = new RegExp(
+    '\\b' + name + 's?\\b.{0,70}\\b(?:is|are|means|called|used to describe|describes)\\b',
+    'i'
+  );
+  if (definition.test(text)) return 0.65;
+
+  // For adjective questions, reward explanations that describe a noun.
+  if (name === 'adjective' &&
+      /adjective.{0,100}(?:describ|qualif|modify).{0,80}noun|(?:describ|qualif|modify).{0,80}noun.{0,80}adjective/i.test(text)) {
+    return 0.8;
+  }
+  return 0.05;
+}
+
+export async function initializeRag() {
+  console.log('Loading grammar embeddings...');
+  chunks = JSON.parse(await readFile(embeddingsPath, 'utf8'));
+  if (!Array.isArray(chunks) || !chunks.length) {
+    throw new Error('The grammar embeddings file is empty or invalid.');
+  }
+
+  console.log('Loading embedding model...');
+  embedder = await pipeline('feature-extraction', MODEL);
+  console.log('RAG retrieval ready. Chunks:', chunks.length);
+}
+
+export async function retrieveContext(question, limit = 5) {
+  if (!embedder || !chunks.length) {
+    throw new Error('RAG has not been initialized.');
+  }
+
+  const output = await embedder([question], { pooling: 'mean', normalize: true });
+  const [questionVector] = output.tolist();
+
+  const results = chunks.map(chunk => {
+    const semantic = cosineSimilarity(questionVector, chunk.embedding);
+    const keyword = keywordScore(question, chunk.content);
+    const topic = topicScore(question, chunk.content);
+    const score = semantic * 0.45 + keyword * 0.25 + topic * 0.30;
+    return {
+      id: chunk.id,
+      content: chunk.content,
+      score,
+      semantic,
+      keyword,
+      topic
+    };
+  });
+
+  results.sort((a, b) => b.score - a.score);
+  return results.slice(0, limit);
+}
