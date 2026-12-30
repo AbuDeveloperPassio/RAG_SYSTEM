@@ -35,6 +35,7 @@ app.post('/api/ask', async (req, res) => {
     }
 
     const sources = await retrieveContext(question, 5);
+    const sourceIds = new Set(sources.map(source => String(source.id)));
     const bookContext = sources.map(source =>
       '[Chunk ' + source.id + ']\n' + source.content
     ).join('\n\n---\n\n');
@@ -46,29 +47,35 @@ app.post('/api/ask', async (req, res) => {
           role: 'system',
           content: `You are an English grammar tutor. Answer the user's question using ONLY the supplied excerpts from the book "Steps to Mastery English Grammar".
 
-Rules:
-- Treat the excerpts as the only source of factual information.
-- Do not add grammar rules, examples, definitions, or facts from your own knowledge.
-- Explain the relevant information in clear, simple English.
-- If the excerpts do not contain enough information to answer, say: "I couldn't find enough information about this in the book."
-- Do not pretend an unrelated excerpt answers the question.
-- When you use information, cite its source as [Chunk ID], using the exact chunk number shown.
+Strict grounding rules:
+- Use only facts that are clearly stated in the supplied excerpts.
+- Do not add definitions, examples, explanations, or facts from your own knowledge.
+- Do not combine separate examples or partial statements into a new general definition.
+- If the excerpts show examples but do not clearly explain the requested concept, say: "I couldn't find enough information about this in the book."
+- Ignore excerpts that are unrelated to the question, even if they contain a matching word.
+- Cite each factual explanation with the exact source format [Chunk ID], using only IDs shown in the excerpts.
+- Never use other citation styles, including 【ID】 or [ID].
 - Do not invent page numbers.
-- You may organize the answer with a short explanation and examples only when those examples appear in the excerpts.`
+- Keep the answer concise and use simple English.`
         },
         {
           role: 'user',
           content: 'Question: ' + question + '\n\nBook excerpts:\n' + bookContext
         }
       ],
-      temperature: 0.2,
+      temperature: 0.1,
       max_completion_tokens: 700
     });
 
-    const answer = completion.choices?.[0]?.message?.content?.trim();
+    let answer = completion.choices?.[0]?.message?.content?.trim();
     if (!answer) {
       return res.status(502).json({ error: 'The AI returned an empty answer.' });
     }
+
+    // Normalize citation styles sometimes emitted by the model.
+    answer = answer.replace(/[【\[]\s*(\d+)\s*[】\]]/g, (match, id) => {
+      return sourceIds.has(id) ? '[Chunk ' + id + ']' : match;
+    });
 
     res.json({
       answer,
