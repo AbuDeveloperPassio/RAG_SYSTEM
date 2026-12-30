@@ -168,6 +168,14 @@ function topicScore(question, content) {
     return 0;
   }
 
+  // Strongly prioritize the book's explicit definition of a pronoun.
+  // This prevents nearby pronoun exercises and possessive-pronoun examples
+  // from outranking the actual definition chunk.
+  if (topic.name === 'pronoun' &&
+      /\\bpronoun\\s+is\\s+used\\s+instead\\s+of\\s+(?:a\\s+)?noun\\b/i.test(text)) {
+    return 1.0;
+  }
+
   const definitionPatterns = {
     noun: /\bnouns?\b.{0,45}\b(?:is|are|means|called)\b/i,
     adjective: /\badjectives?\b.{0,45}\b(?:is|are|means|called)\b/i,
