@@ -11,7 +11,6 @@ const outputFile = path.resolve(
   'Steps_to_Mastery_English_Grammar_chunks.json'
 );
 
-// Larger target chunks help keep headings and their explanations together.
 const CHUNK_SIZE = 900;
 const CHUNK_OVERLAP = 150;
 
@@ -19,7 +18,6 @@ console.log('Reading cleaned text...');
 
 const text = await readFile(inputFile, 'utf8');
 
-// Keep original text offsets while using line boundaries as safer split points.
 const lines = [];
 let offset = 0;
 
@@ -33,8 +31,17 @@ for (const rawLine of text.split('\n')) {
   }
 }
 
-const headingPattern =
-  /^(?:(?:\([a-z0-9]+\)|\([ivx]+\))\s*)?(?:formation\s+of\s+|[A-Z][A-Z\s&-]{2,}$)/i;
+// Keep the uppercase-heading test case-sensitive. The previous /i flag
+// accidentally treated ordinary lowercase OCR lines as section headings.
+function isSectionHeading(value) {
+  const formationHeading =
+    /^(?:\([a-z0-9]+\)\s*)?formation\s+of\s+/i.test(value);
+
+  const uppercaseHeading =
+    /^(?:\([A-Z0-9]+\)\s*)?[A-Z][A-Z\s&-]{2,}$/.test(value);
+
+  return formationHeading || uppercaseHeading;
+}
 
 const chunks = [];
 let currentLines = [];
@@ -58,18 +65,12 @@ function saveChunk(group) {
 }
 
 for (const line of lines) {
-  const isHeading = headingPattern.test(line.text);
-
-  // Start a new chunk at a detected section heading. This prevents a
-  // heading from being stranded at the end of the previous chunk.
-  if (isHeading && currentLines.length) {
+  if (isSectionHeading(line.text) && currentLines.length) {
     saveChunk(currentLines);
     currentLines = [];
     currentLength = 0;
   }
 
-  // If a line would exceed the target, save the current group and carry
-  // a small whole-line overlap into the next chunk.
   if (
     currentLines.length &&
     currentLength + line.text.length + 1 > CHUNK_SIZE
@@ -83,7 +84,9 @@ for (const line of lines) {
     for (let i = previous.length - 1; i >= 0; i--) {
       const candidate = previous[i];
       const size = candidate.text.length + 1;
+
       if (overlapLength + size > CHUNK_OVERLAP) break;
+
       overlap.unshift(candidate);
       overlapLength += size;
     }
@@ -109,4 +112,4 @@ console.log('Total chunks:', chunks.length);
 console.log('Target chunk size:', CHUNK_SIZE);
 console.log('Overlap:', CHUNK_OVERLAP);
 console.log('Saved to:', outputFile);
-console.log('Next step: regenerate embeddings after checking the chunk output.');
+console.log('Next step: inspect chunks, then regenerate embeddings.');
