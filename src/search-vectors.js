@@ -1,4 +1,3 @@
-
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from '@huggingface/transformers';
@@ -18,13 +17,9 @@ const chunks = JSON.parse(
 );
 
 console.log('Available chunks:', chunks.length);
-
 console.log('Loading embedding model...');
 
-const embedder = await pipeline(
-  'feature-extraction',
-  MODEL
-);
+const embedder = await pipeline('feature-extraction', MODEL);
 
 async function toNumbers(texts) {
   const output = await embedder(texts, {
@@ -48,8 +43,8 @@ function cosineSimilarity(a, b) {
 function tokenize(text) {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
+    .replace(/[^a-z0-9\\s]/g, ' ')
+    .split(/\\s+/)
     .filter(Boolean)
     .map(word => {
       if (word.length > 4 && word.endsWith('ies')) {
@@ -86,10 +81,7 @@ function keywordScore(question, content) {
 
   if (!queryWords.length) return 0;
 
-  const matched = queryWords.filter(
-    word => contentWords.has(word)
-  );
-
+  const matched = queryWords.filter(word => contentWords.has(word));
   return matched.length / queryWords.length;
 }
 
@@ -123,10 +115,7 @@ function weightedKeywordScore(question, content) {
 
   for (const word of queryWords) {
     const frequency = documentFrequency.get(word) || 0;
-
-    const weight = Math.log(
-      1 + chunks.length / (1 + frequency)
-    );
+    const weight = Math.log(1 + chunks.length / (1 + frequency));
 
     totalWeight += weight;
 
@@ -135,99 +124,92 @@ function weightedKeywordScore(question, content) {
     }
   }
 
-  return totalWeight > 0
-    ? matchedWeight / totalWeight
-    : 0;
+  return totalWeight > 0 ? matchedWeight / totalWeight : 0;
 }
 
-// Detect table-of-contents chunks
 function contentHasContentsPattern(content) {
   return (
-    /Section\s+Pages/i.test(content) ||
+    /Section\\s+Pages/i.test(content) ||
     /PART II.*WORDS AND PHRASES/i.test(content) ||
     /Key to Exercises/i.test(content)
   );
 }
 
-// Detect grammar topic in the question
 const topics = [
-  {
-    name: 'nouns',
-    questionPattern: /\bnoun(s)?\b/i,
-    contentPattern: /\bnoun(s)?\b/i
-  },
-  {
-    name: 'adjectives',
-    questionPattern: /\badjective(s)?\b/i,
-    contentPattern: /\badjective(s)?\b/i
-  },
-  {
-    name: 'verbs',
-    questionPattern: /\bverb(s)?\b/i,
-    contentPattern: /\bverb(s)?\b/i
-  },
-  {
-    name: 'adverbs',
-    questionPattern: /\badverb(s)?\b/i,
-    contentPattern: /\badverb(s)?\b/i
-  },
-  {
-    name: 'pronouns',
-    questionPattern: /\bpronoun(s)?\b/i,
-    contentPattern: /\bpronoun(s)?\b/i
-  },
-  {
-    name: 'articles',
-    questionPattern: /\barticle(s)?\b/i,
-    contentPattern: /\barticle(s)?\b/i
-  },
-  {
-    name: 'prepositions',
-    questionPattern: /\bpreposition(s)?\b/i,
-    contentPattern: /\bpreposition(s)?\b/i
-  },
-  {
-    name: 'conjunctions',
-    questionPattern: /\bconjunction(s)?\b/i,
-    contentPattern: /\bconjunction(s)?\b/i
-  }
+  { name: 'noun', pattern: /\\bnouns?\\b/i },
+  { name: 'adjective', pattern: /\\badjectives?\\b/i },
+  { name: 'verb', pattern: /\\bverbs?\\b/i },
+  { name: 'adverb', pattern: /\\badverbs?\\b/i },
+  { name: 'pronoun', pattern: /\\bpronouns?\\b/i },
+  { name: 'article', pattern: /\\barticles?\\b/i },
+  { name: 'preposition', pattern: /\\bprepositions?\\b/i },
+  { name: 'conjunction', pattern: /\\bconjunctions?\\b/i }
 ];
 
 function detectTopic(question) {
-  return topics.find(topic =>
-    topic.questionPattern.test(question)
-  );
+  return topics.find(topic => topic.pattern.test(question));
 }
 
-// Detect whether the question asks about formation
 function isFormationQuestion(question) {
-  return /\bformation\b|\bformed\b|\bforming\b|\bform(ed|ing)?\b/i.test(question);
+  return /\\bformation\\b|\\bformed\\b|\\bforming\\b|\\bform\\b/i.test(question);
 }
 
-// Topic and section relevance
+// Score topic evidence, not just the presence of a topic word.
 function topicScore(question, content) {
   const topic = detectTopic(question);
 
   if (!topic) return 0;
 
-  const hasTopic = topic.contentPattern.test(content);
+  const text = content.toLowerCase().replace(/\\s+/g, ' ');
 
-  if (!hasTopic) return 0;
-
-  let score = 0.3;
+  const topicWord = topic.name;
+  const pluralTopic = topic.name === 'adjective' ? 'adjectives'
+    : topic.name === 'verb' ? 'verbs'
+    : topic.name === 'adverb' ? 'adverbs'
+    : topic.name === 'pronoun' ? 'pronouns'
+    : topic.name === 'article' ? 'articles'
+    : topic.name === 'preposition' ? 'prepositions'
+    : topic.name === 'conjunction' ? 'conjunctions'
+    : 'nouns';
 
   if (isFormationQuestion(question)) {
-    const formationPattern = new RegExp(
-      `formation\\s+of\\s+${topic.name}|${topic.name}\\s+are\\s+formed|${topic.name}\\s+is\\s+formed|formed\\s+from`,
+    const formationHeading = new RegExp(
+      `formation\\\\s+of\\\\s+${topicWord}s?|${topicWord}s?\\\\s+formation`,
       'i'
     );
 
-    if (formationPattern.test(content)) {
-      score += 0.7;
-    }
+    const formedFromTopic = new RegExp(
+      `\\\\b${pluralTopic}\\\\s+(?:are|may be)\\\\s+formed\\\\b`,
+      'i'
+    );
+
+    const topicFormedFrom = new RegExp(
+      `\\\\b${pluralTopic}\\\\s+are\\\\s+formed\\\\s+from\\\\b`,
+      'i'
+    );
+
+    const hasFormationHeading = formationHeading.test(text);
+    const hasFormationExplanation = formedFromTopic.test(text);
+    const hasSourceDetails = topicFormedFrom.test(text) &&
+      /from\\s+(?:adjectives?|verbs?|nouns?|other nouns?)/i.test(text);
+
+    if (hasSourceDetails) return 1.0;
+    if (hasFormationExplanation) return 0.65;
+    if (hasFormationHeading) return 0.25;
+
+    return 0;
   }
 
-  return score;
+  // For definition/general questions, prefer chunks that explain the topic.
+  const definitionPattern = new RegExp(
+    `\\\\b(?:a|an|the)\\\\s+${topicWord}\\\\s+(?:is|is called|means)\\\\b|${pluralTopic}\\\\s+(?:are|may be)\\\\b`,
+    'i'
+  );
+
+  if (definitionPattern.test(text)) return 0.65;
+
+  // A mere mention receives only a small score.
+  return topic.pattern.test(text) ? 0.08 : 0;
 }
 
 const input = readline.createInterface({
@@ -235,44 +217,26 @@ const input = readline.createInterface({
   output: process.stdout
 });
 
-console.log('\nTopic-aware hybrid search ready!');
+console.log('\\nImproved topic-aware hybrid search ready!');
 
 while (true) {
   const question = await input.question(
-    '\nAsk a grammar question (type exit to quit): '
+    '\\nAsk a grammar question (type exit to quit): '
   );
 
   if (question.trim().toLowerCase() === 'exit') break;
   if (!question.trim()) continue;
 
-  console.log('\nSearching...');
+  console.log('\\nSearching...');
 
   const [questionVector] = await toNumbers([question]);
 
   const results = chunks.map(chunk => {
-    const similarity = cosineSimilarity(
-      questionVector,
-      chunk.embedding
-    );
-
-    const keyword = keywordScore(
-      question,
-      chunk.content
-    );
-
-    const weightedKeyword = weightedKeywordScore(
-      question,
-      chunk.content
-    );
-
-    const topic = topicScore(
-      question,
-      chunk.content
-    );
-
-    const isContentsPage = contentHasContentsPattern(
-      chunk.content
-    );
+    const similarity = cosineSimilarity(questionVector, chunk.embedding);
+    const keyword = keywordScore(question, chunk.content);
+    const weightedKeyword = weightedKeywordScore(question, chunk.content);
+    const topic = topicScore(question, chunk.content);
+    const isContentsPage = contentHasContentsPattern(chunk.content);
 
     const score =
       similarity * 0.30 +
@@ -295,7 +259,7 @@ while (true) {
 
   results.sort((a, b) => b.score - a.score);
 
-  console.log('\nTop relevant grammar explanations:\n');
+  console.log('\\nTop relevant grammar explanations:\\n');
 
   results.slice(0, 5).forEach((result, index) => {
     console.log(`--- Result ${index + 1} ---`);
@@ -311,5 +275,4 @@ while (true) {
 }
 
 input.close();
-
-console.log('\nSearch closed.');
+console.log('\\nSearch closed.');
