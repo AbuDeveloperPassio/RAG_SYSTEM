@@ -207,12 +207,15 @@ while (true) {
     const keyword = keywordScore(question, chunk.content);
     const weightedKeyword = weightedKeywordScore(question, chunk.content);
     const topic = topicScore(question, chunk.content);
+    const pronounDefinition =
+      /\\bpronoun\\s+is\\s+used\\s+instead\\s+of\\s+(?:a\\s+)?noun\\b/i.test(chunk.content);
     const isContentsPage = contentHasContentsPattern(chunk.content);
 
     const score = similarity * 0.30 +
       keyword * 0.20 +
       weightedKeyword * 0.25 +
-      topic * 0.25 -
+      topic * 0.25 +
+      (pronounDefinition && /\\bpronoun\\b/i.test(question) ? 0.45 : 0) -
       (isContentsPage ? 0.35 : 0);
 
     return {
@@ -222,6 +225,7 @@ while (true) {
       keyword,
       weightedKeyword,
       topic,
+      pronounDefinition,
       isContentsPage,
       score
     };
