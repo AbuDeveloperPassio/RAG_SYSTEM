@@ -106,7 +106,7 @@ const formationEvidence = {
   noun: {
     heading: /formation\s+of\s+nouns?|nouns?\s+formation/i,
     explanation: /\bnouns?\s+(?:are|may be)\s+formed\b/i,
-    sourceDetails: /\bnouns?\s+are\s+formed\s+from\b/i
+    sourceDetails: /\bfrom\s+adjectives?,\s*verbs?\s+or\s+other\s+nouns?\b/i
   },
   adjective: {
     heading: /formation\s+of\s+adjectives?|adjectives?\s+formation/i,
@@ -220,6 +220,20 @@ while (true) {
   });
 
   results.sort((a, b) => b.score - a.score);
+
+  // Show adjacent chunks for the strongest match so split explanations stay together.
+  const bestMatch = results[0];
+  const bestIndex = chunks.findIndex(chunk => String(chunk.id) === String(bestMatch.id));
+  if (bestIndex >= 0) {
+    const start = Math.max(0, bestIndex - 1);
+    const end = Math.min(chunks.length - 1, bestIndex + 1);
+    console.log('\nBest match with neighbouring context:\n');
+    for (let i = start; i <= end; i++) {
+      console.log('--- Context chunk ' + chunks[i].id + ' ---');
+      console.log(chunks[i].content);
+    }
+  }
+
   console.log('\nTop relevant grammar explanations:\n');
 
   results.slice(0, 5).forEach((result, index) => {
