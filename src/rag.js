@@ -87,7 +87,7 @@ function topicScore(question, content) {
 }
 
 function isAdjectiveDefinitionQuestion(question) {
-  return /\\b(?:what is|define|definition of|meaning of)\\b.{0,35}\\badjectives?\\b|\\bwhat are adjectives\\b/i.test(question);
+  return /\b(?:what is|define|definition of|meaning of)\b.{0,35}\badjectives?\b|\bwhat are adjectives\b/i.test(question);
 }
 
 function retrieveAdjectiveDefinition() {
