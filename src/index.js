@@ -89,6 +89,10 @@ Strict grounding rules:
     res.json({
       answer,
       model: completion.model,
+      generation: {
+        finishReason: completion.choices?.[0]?.finish_reason ?? null,
+        usage: completion.usage ?? null
+      },
       sources: sources.map(({ id, pageStart, pageEnd, score }) => ({
         chunkId: id,
         pageStart,
