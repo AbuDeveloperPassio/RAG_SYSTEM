@@ -44,6 +44,10 @@ for (let i = 0; i < chunks.length; i++) {
 
   embeddings.push({
     id: chunks[i].id,
+    pageStart: chunks[i].pageStart,
+    pageEnd: chunks[i].pageEnd,
+    start: chunks[i].start,
+    end: chunks[i].end,
     content: chunks[i].content,
     embedding: Array.from(result.data)
   });
@@ -58,4 +62,7 @@ await writeFile(
 console.log('\nEmbedding completed!');
 console.log('Total embeddings:', embeddings.length);
 console.log('Vector dimensions:', embeddings[0].embedding.length);
+console.log('Chunks with page metadata:', embeddings.filter(item =>
+  Number.isInteger(item.pageStart) && Number.isInteger(item.pageEnd)
+).length);
 console.log('Saved to:', outputFile);
