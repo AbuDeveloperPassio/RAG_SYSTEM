@@ -1,0 +1,173 @@
+{
+  "description": "One representative question for each of the 42 sections. These are coverage probes, not a verified gold-standard QA set.",
+  "tests": [
+    {
+      "section": 1,
+      "question": "How are countable and uncountable nouns used, and how do this and that differ?"
+    },
+    {
+      "section": 2,
+      "question": "How is the present continuous tense formed and used?"
+    },
+    {
+      "section": 3,
+      "question": "How are there is and there are used with some, any and no?"
+    },
+    {
+      "section": 4,
+      "question": "What are personal pronouns, and what are their subject and object forms?"
+    },
+    {
+      "section": 5,
+      "question": "What is the difference between possessive adjectives and possessive pronouns?"
+    },
+    {
+      "section": 6,
+      "question": "How is the simple present tense formed and used, including verbs not normally used in continuous tenses?"
+    },
+    {
+      "section": 7,
+      "question": "How does the book express the future using shall, will, going to and the present continuous?"
+    },
+    {
+      "section": 8,
+      "question": "How are the simple past and past continuous tenses formed and used?"
+    },
+    {
+      "section": 9,
+      "question": "What perfect tenses does the book explain, and how are they formed?"
+    },
+    {
+      "section": 10,
+      "question": "What does the book include in its revision of all tenses?"
+    },
+    {
+      "section": 11,
+      "question": "How does the book explain the use of prepositions for time, position and direction?"
+    },
+    {
+      "section": 12,
+      "question": "What are the different kinds of determiners explained in the book?"
+    },
+    {
+      "section": 13,
+      "question": "What are reflexive and emphasizing pronouns, and how are they used?"
+    },
+    {
+      "section": 14,
+      "question": "How are the auxiliary verbs be, have and do used?"
+    },
+    {
+      "section": 15,
+      "question": "How does the book explain can, could, be able to, may and might?"
+    },
+    {
+      "section": 16,
+      "question": "How does the book explain must, have to, ought to and should?"
+    },
+    {
+      "section": 17,
+      "question": "How does the book explain dare, used to and the different forms of need?"
+    },
+    {
+      "section": 18,
+      "question": "What special uses of will, would, shall and should are explained in the book?"
+    },
+    {
+      "section": 19,
+      "question": "How is the passive voice formed in different tenses?"
+    },
+    {
+      "section": 20,
+      "question": "How are yes-or-no questions and questions with interrogative words formed?"
+    },
+    {
+      "section": 21,
+      "question": "How are question tags formed in affirmative and negative sentences?"
+    },
+    {
+      "section": 22,
+      "question": "What are the probable, improbable and impossible conditional sentences described in the book?"
+    },
+    {
+      "section": 23,
+      "question": "What uses of the subjunctive does the book explain?"
+    },
+    {
+      "section": 24,
+      "question": "How does the book explain changing direct speech into indirect speech for statements, questions and commands?"
+    },
+    {
+      "section": 25,
+      "question": "What are the uses of the infinitive and the gerund, including infinitives with and without to?"
+    },
+    {
+      "section": 26,
+      "question": "How are present and past participles used, including their use in joining or replacing clauses?"
+    },
+    {
+      "section": 27,
+      "question": "What is the difference between defining and non-defining relative clauses?"
+    },
+    {
+      "section": 28,
+      "question": "What methods does the book give for combining sentences?"
+    },
+    {
+      "section": 29,
+      "question": "What punctuation marks does the book explain, and what are their uses?"
+    },
+    {
+      "section": 30,
+      "question": "What are the main parts of speech, and how does the book explain the formation of nouns, adjectives and adverbs?"
+    },
+    {
+      "section": 31,
+      "question": "How are adjectives compared using comparative and superlative forms?"
+    },
+    {
+      "section": 32,
+      "question": "How are adverbs compared?"
+    },
+    {
+      "section": 33,
+      "question": "What rules for the order of words, including adverbs and adjectives, does the book explain?"
+    },
+    {
+      "section": 34,
+      "question": "Which kinds of words are followed by particular prepositions, according to the book?"
+    },
+    {
+      "section": 35,
+      "question": "What are phrasal verbs, and how does the book explain their use?"
+    },
+    {
+      "section": 36,
+      "question": "Which commonly confused words does the book explain, and how are their meanings distinguished?"
+    },
+    {
+      "section": 37,
+      "question": "What idioms are explained in the book, and what do they mean?"
+    },
+    {
+      "section": 38,
+      "question": "What spelling rules and commonly misspelt words does the book cover?"
+    },
+    {
+      "section": 39,
+      "question": "What rules and examples for forming plurals does the book give?"
+    },
+    {
+      "section": 40,
+      "question": "How does the book explain grammatical gender?"
+    },
+    {
+      "section": 41,
+      "question": "How does the book explain word formation, including words derived from Latin and Greek?"
+    },
+    {
+      "section": 42,
+      "question": "What are synonyms and antonyms, and how does the book distinguish them?"
+    }
+  ]
+}
