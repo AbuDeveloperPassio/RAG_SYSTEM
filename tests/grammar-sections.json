@@ -1,0 +1,398 @@
+{
+  "book": "Steps to Mastery English Grammar",
+  "purpose": "Section inventory for designing an automated RAG evaluation suite. Page numbers are printed book pages transcribed from the OCR contents pages and should be verified against the source before treating them as gold labels.",
+  "parts": [
+    {
+      "part": "Part I — Sentence Structures",
+      "sections": [
+        {
+          "section": 1,
+          "title": "Countables and Uncountables; This/That; definite article; singular and plural; statements and simple answers",
+          "pageStart": 1,
+          "subtopics": [
+            "countable and uncountable nouns",
+            "this and that",
+            "definite article",
+            "singular and plural",
+            "am/is/are statements",
+            "answers to simple questions"
+          ]
+        },
+        {
+          "section": 2,
+          "title": "Verbs (1) — Present Continuous Tense",
+          "pageStart": 7
+        },
+        {
+          "section": 3,
+          "title": "There is / There are",
+          "pageStart": 10,
+          "subtopics": [
+            "some",
+            "any",
+            "no"
+          ]
+        },
+        {
+          "section": 4,
+          "title": "Personal Pronouns",
+          "pageStart": 13
+        },
+        {
+          "section": 5,
+          "title": "Possessive Adjectives and Pronouns; Possessive Forms",
+          "pageStart": 15,
+          "subtopics": [
+            "apostrophe"
+          ]
+        },
+        {
+          "section": 6,
+          "title": "Verbs (2) — Simple Present Tense",
+          "pageStart": 17,
+          "subtopics": [
+            "verbs not normally used in continuous tenses",
+            "other uses of the simple present"
+          ]
+        },
+        {
+          "section": 7,
+          "title": "Verbs (3) — The Future",
+          "pageStart": 24,
+          "subtopics": [
+            "shall and will",
+            "going to",
+            "present continuous for the future",
+            "future continuous"
+          ]
+        },
+        {
+          "section": 8,
+          "title": "Verbs (4) — Simple Past and Past Continuous Tenses",
+          "pageStart": 29
+        },
+        {
+          "section": 9,
+          "title": "Verbs (5) — Perfect Tenses",
+          "pageStart": 39,
+          "subtopics": [
+            "present perfect",
+            "present perfect continuous",
+            "past perfect",
+            "future perfect",
+            "revision"
+          ]
+        },
+        {
+          "section": 10,
+          "title": "Revision of All Tenses",
+          "pageStart": 49
+        },
+        {
+          "section": 11,
+          "title": "Prepositions",
+          "pageStart": 50,
+          "subtopics": [
+            "time",
+            "position",
+            "direction"
+          ]
+        },
+        {
+          "section": 12,
+          "title": "Determiners",
+          "pageStart": 60
+        },
+        {
+          "section": 13,
+          "title": "Reflexive and Emphasizing Pronouns",
+          "pageStart": 70
+        },
+        {
+          "section": 14,
+          "title": "Auxiliary Verbs (1)",
+          "pageStart": 71,
+          "subtopics": [
+            "be",
+            "have",
+            "do"
+          ]
+        },
+        {
+          "section": 15,
+          "title": "Auxiliary Verbs (2)",
+          "pageStart": 80,
+          "subtopics": [
+            "can",
+            "could",
+            "able to",
+            "may",
+            "might"
+          ]
+        },
+        {
+          "section": 16,
+          "title": "Auxiliary Verbs (3)",
+          "pageStart": 83,
+          "subtopics": [
+            "must",
+            "have to",
+            "ought to",
+            "should"
+          ]
+        },
+        {
+          "section": 17,
+          "title": "Auxiliary Verbs (4)",
+          "pageStart": 87,
+          "subtopics": [
+            "dare",
+            "used to",
+            "need",
+            "need not",
+            "didn't need to",
+            "needn't have"
+          ]
+        },
+        {
+          "section": 18,
+          "title": "Some Special Uses of Will, Would, Shall, Should",
+          "pageStart": 91
+        },
+        {
+          "section": 19,
+          "title": "The Passive Voice",
+          "pageStart": 94,
+          "subtopics": [
+            "all tenses"
+          ]
+        },
+        {
+          "section": 20,
+          "title": "Questions",
+          "pageStart": 99,
+          "subtopics": [
+            "yes/no questions",
+            "questions introduced by interrogative pronouns and adverbs"
+          ]
+        },
+        {
+          "section": 21,
+          "title": "Question Tags (All Tenses)",
+          "pageStart": 104
+        },
+        {
+          "section": 22,
+          "title": "Conditional Sentences",
+          "pageStart": 106,
+          "subtopics": [
+            "probable or open",
+            "improbable",
+            "impossible"
+          ]
+        },
+        {
+          "section": 23,
+          "title": "The Subjunctive",
+          "pageStart": 112,
+          "subtopics": [
+            "conditionals",
+            "wish",
+            "as if",
+            "as though",
+            "it is time",
+            "recommend",
+            "suggest",
+            "exclamations"
+          ]
+        },
+        {
+          "section": 24,
+          "title": "Direct and Indirect Speech",
+          "pageStart": 118,
+          "subtopics": [
+            "statements",
+            "questions",
+            "commands"
+          ]
+        },
+        {
+          "section": 25,
+          "title": "The Infinitive and the Gerund",
+          "pageStart": 124,
+          "subtopics": [
+            "infinitive as subject and object",
+            "infinitive to indicate purpose",
+            "infinitive after certain verbs",
+            "verbs followed by infinitive or gerund",
+            "gerund as subject and object",
+            "gerund after prepositions and certain verbs"
+          ]
+        },
+        {
+          "section": 26,
+          "title": "Participles",
+          "pageStart": 130,
+          "subtopics": [
+            "used as adjectives",
+            "after verbs of sensation",
+            "after go and come",
+            "replacing a sentence or clause",
+            "joining sentences"
+          ]
+        },
+        {
+          "section": 27,
+          "title": "Relative Clauses — Defining and Non-Defining",
+          "pageStart": 134,
+          "subtopics": [
+            "who",
+            "whom",
+            "whose",
+            "which",
+            "that",
+            "relative adverbs",
+            "ever forms"
+          ]
+        },
+        {
+          "section": 28,
+          "title": "Combining Sentences",
+          "pageStart": 140,
+          "subtopics": [
+            "both ... and",
+            "not only ... but also",
+            "either ... or",
+            "neither ... nor",
+            "relative pronouns",
+            "clauses of time, reason, purpose, contrast, result and manner"
+          ]
+        },
+        {
+          "section": 29,
+          "title": "Punctuation",
+          "pageStart": 146,
+          "subtopics": [
+            "full stop",
+            "comma",
+            "semicolon",
+            "hyphen",
+            "apostrophe",
+            "dash",
+            "question mark",
+            "quotation marks",
+            "capital letters"
+          ]
+        }
+      ]
+    },
+    {
+      "part": "Part II — Words and Phrases, and Their Use in Sentences",
+      "sections": [
+        {
+          "section": 30,
+          "title": "Parts of Speech — Introduction",
+          "pageStart": 187,
+          "subtopics": [
+            "nouns and kinds of nouns",
+            "formation of nouns",
+            "formation of adjectives",
+            "formation and spelling of adverbs"
+          ]
+        },
+        {
+          "section": 31,
+          "title": "Comparison of Adjectives",
+          "pageStart": 200,
+          "subtopics": [
+            "comparative",
+            "superlative",
+            "expressing comparison"
+          ]
+        },
+        {
+          "section": 32,
+          "title": "Comparison of Adverbs",
+          "pageStart": 203,
+          "subtopics": [
+            "formation",
+            "use in comparison"
+          ]
+        },
+        {
+          "section": 33,
+          "title": "Order of Words",
+          "pageStart": 205,
+          "subtopics": [
+            "position of adverbs and adjectives",
+            "inversion after certain adverbs and adverbial phrases"
+          ]
+        },
+        {
+          "section": 34,
+          "title": "Words Followed by Prepositions",
+          "pageStart": 210
+        },
+        {
+          "section": 35,
+          "title": "Phrasal Verbs",
+          "pageStart": 216,
+          "subtopics": [
+            "use of prepositions or adverbs after certain verbs"
+          ]
+        },
+        {
+          "section": 36,
+          "title": "Words Often Confused",
+          "pageStart": 235
+        },
+        {
+          "section": 37,
+          "title": "Idioms",
+          "pageStart": 241
+        },
+        {
+          "section": 38,
+          "title": "Spelling Rules and Words Commonly Misspelt",
+          "pageStart": 243
+        },
+        {
+          "section": 39,
+          "title": "Plurals",
+          "pageStart": 249
+        },
+        {
+          "section": 40,
+          "title": "Gender",
+          "pageStart": 254
+        },
+        {
+          "section": 41,
+          "title": "Formation of Words",
+          "pageStart": 255,
+          "subtopics": [
+            "words derived from Latin and Greek"
+          ]
+        },
+        {
+          "section": 42,
+          "title": "Synonyms and Antonyms",
+          "pageStart": 264
+        }
+      ]
+    }
+  ],
+  "evaluationGuidance": {
+    "status": "inventory_only",
+    "note": "This file is a section map, not a verified question-and-answer gold dataset. Build test questions only after inspecting the relevant book pages/chunks. Record expected supporting chunk IDs and printed page numbers for each test.",
+    "recommendedChecks": [
+      "retrieval_relevance",
+      "answer_faithfulness",
+      "coverage_of_supported_points",
+      "citation_chunk_validity",
+      "citation_page_validity",
+      "out_of_scope_refusal"
+    ],
+    "doNotTreatTocAsProof": "A topic appearing in the contents does not prove that OCR text or chunks contain complete, readable coverage."
+  }
+}
