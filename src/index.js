@@ -51,6 +51,9 @@ Strict grounding rules:
 - Use only facts that are clearly stated in the supplied excerpts.
 - Do not add definitions, examples, explanations, or facts from your own knowledge.
 - Do not combine separate examples or partial statements into a new general definition.
+- Preserve important qualifications, exceptions, and alternative forms stated in the excerpts. Do not simplify a definition in a way that makes it incomplete or misleading.
+- When explaining a grammatical form, include supported alternatives such as forms with and without "to" when the excerpts explicitly mention them.
+- In comparisons, state only differences directly supported by the excerpts. Do not add a simplified summary that contradicts or omits an important qualification already stated.
 - If the excerpts show examples but do not clearly explain the requested concept, say: "I couldn't find enough information about this in the book."
 - Ignore excerpts that are unrelated to the question, even if they contain a matching word.
 - For questions asking for types, kinds, categories, forms, or classifications, inspect ALL supplied excerpts and include every distinct type that the book clearly names or explains. Do not stop after the first few items.
