@@ -229,6 +229,18 @@ export async function retrieveContext(question, limit = 5) {
     if (sectionResults.length) return sectionResults;
   }
 
+  if (/\bplural(?:s)?\b/i.test(question) && /\b(?:form|forming|rule|rules|example|examples|noun|nouns)\b/i.test(question)) {
+    // Section 39 contains the book's actual plural-formation rules (Chunks 498-506).
+    // Keep the final chunk because it includes the last plural-rule subsection
+    // before the next section heading.
+    const sectionResults = retrieveSectionChunks(
+      /SECTION\s*39[\s\S]{0,120}\bPLURALS\b/i,
+      null,
+      9
+    );
+    if (sectionResults.length) return sectionResults;
+  }
+
   if (/\bcountable\b/i.test(question) && /\buncountable\b/i.test(question)) {
     const sectionResults = retrieveSectionChunks(
       /\(A\)\s*COUNTABLES AND UNCOUNTABLES/i,
