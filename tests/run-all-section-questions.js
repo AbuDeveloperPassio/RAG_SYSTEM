@@ -6,7 +6,7 @@ const questions = JSON.parse(fs.readFileSync(questionFile, 'utf8')).tests;
 const apiUrl = process.env.RAG_API_URL || 'http://localhost:3000/api/ask';
 const results = [];
 
-console.log('Running ' + questions.length + ' section questions against ' + apiUrl + '\\n');
+console.log('Running ' + questions.length + ' section questions against ' + apiUrl + '\n');
 
 for (const item of questions) {
   const checks = [];
