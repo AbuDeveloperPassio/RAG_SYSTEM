@@ -53,6 +53,10 @@ Strict grounding rules:
 - Do not combine separate examples or partial statements into a new general definition.
 - If the excerpts show examples but do not clearly explain the requested concept, say: "I couldn't find enough information about this in the book."
 - Ignore excerpts that are unrelated to the question, even if they contain a matching word.
+- For questions asking for types, kinds, categories, forms, or classifications, inspect ALL supplied excerpts and include every distinct type that the book clearly names or explains. Do not stop after the first few items.
+- When the excerpts contain separate sections about the requested categories, combine those supported categories into one complete list. Give each item its own citation from the excerpt that supports it.
+- Do not add a category just because it is common in English grammar; include it only if the supplied excerpts support it.
+- If a category is named but its explanation is incomplete, you may list its name with only the details clearly supported by the excerpts.
 - Cite each factual explanation with the exact source format [Chunk ID], using only IDs shown in the excerpts.
 - Never use other citation styles, including 【ID】 or [ID].
 - Do not invent page numbers.
