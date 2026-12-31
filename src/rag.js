@@ -94,8 +94,7 @@ function retrieveAdjectiveDefinition() {
   // Chunk 391 contains the book's introductory definition and examples.
   const index = chunks.findIndex(chunk =>
     /old man was walking/i.test(chunk.content) &&
-    /adjective/i.test(chunk.content) &&
-    /describ/i.test(chunk.content)
+    /adjective/i.test(chunk.content)
   );
   if (index === -1) return [];
 
