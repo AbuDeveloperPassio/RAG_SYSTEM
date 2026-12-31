@@ -48,25 +48,25 @@ const sectionPatterns = {
   28: /combining sentences/i,
   30: /parts of speech/i,
   36: /words often confused/i,
-  37: /\\bidioms\\b/i
+  37: /\bidioms\b/i
 };
 
 function excerpt(value, max = 520) {
-  return String(value || '').replace(/\\s+/g, ' ').slice(0, max);
+  return String(value || '').replace(/\s+/g, ' ').slice(0, max);
 }
 
 for (const item of problemResults) {
-  console.log('\\n' + '='.repeat(72));
+  console.log('\n' + '='.repeat(72));
   console.log('SECTION ' + item.section + ' | ' + item.status);
   console.log('QUESTION: ' + item.question);
   console.log('ANSWER: ' + excerpt(item.answer, 850));
 
-  console.log('\\nRETRIEVED SOURCE TEXT:');
+  console.log('\nRETRIEVED SOURCE TEXT:');
   for (const source of item.sources || []) {
     const id = Number(source.chunkId);
     const record = embeddingById.get(id);
     console.log(
-      '\\nChunk ' + id +
+      '\nChunk ' + id +
       ' | report pages ' + source.pageStart + '-' + source.pageEnd +
       ' | local pages ' + (record?.pageStart ?? '?') + '-' + (record?.pageEnd ?? '?')
     );
@@ -76,13 +76,13 @@ for (const item of problemResults) {
   const pattern = sectionPatterns[item.section];
   if (pattern) {
     const matches = chunks.filter(chunk => pattern.test(chunk.content)).slice(0, 3);
-    console.log('\\nBOOK SECTION MATCHES:');
+    console.log('\nBOOK SECTION MATCHES:');
     if (!matches.length) {
       console.log('No matching section heading found in local chunks.');
     } else {
       for (const match of matches) {
         console.log(
-          '\\nChunk ' + match.id +
+          '\nChunk ' + match.id +
           ' | pages ' + (match.pageStart ?? '?') + '-' + (match.pageEnd ?? '?')
         );
         console.log(excerpt(match.content, 700));
@@ -91,4 +91,4 @@ for (const item of problemResults) {
   }
 }
 
-console.log('\\nInspection complete. This script does not modify any files or regenerate embeddings.');
+console.log('\nInspection complete. This script does not modify any files or regenerate embeddings.');
