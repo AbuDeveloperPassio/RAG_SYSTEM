@@ -95,7 +95,7 @@ function retrievePronounSections() {
   const sectionPatterns = [
     /SECTION\s*4[\s\S]{0,180}PERSONAL PRONOUNS/i,
     /SECTION\s*5[\s\S]{0,180}POSSESSIVE ADJECTIVES AND PRONOUNS/i,
-    /SECTION\s*13[\s\S]{0,180}REFLEXIVE AND EMPHASIZING PRONOUNS/i,
+    /SECTION\s*13[\s\S]{0,500}\b(?:myself|yourself|himself|herself|itself)\b/i,
     /INTERROGATIVE PRONOUNS/i,
     /SECTION\s*27[\s\S]{0,180}RELATIVE CLAUSES/i
   ];
