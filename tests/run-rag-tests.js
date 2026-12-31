@@ -33,7 +33,7 @@ for (const test of data.tests) {
       detail: Array.isArray(payload.sources) ? sources.length + ' source(s)' : 'missing'
     });
 
-    const invalidCitations = [...answer.matchAll(/\\[Chunk\\s+(\\d+)\\]/g)]
+    const invalidCitations = [...answer.matchAll(/\[Chunk\s+(\d+)\]/g)]
       .map(match => Number(match[1]))
       .filter(id => !sourceIds.has(id));
     checks.push({
@@ -93,7 +93,7 @@ const report = {
 
 const reportPath = path.join(here, 'rag-test-report.json');
 fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
-console.log('\\nSummary: ' + passed + '/' + results.length + ' passed');
+console.log('\nSummary: ' + passed + '/' + results.length + ' passed');
 console.log('Report saved to: ' + reportPath);
 
 if (passed !== results.length) process.exitCode = 1;
