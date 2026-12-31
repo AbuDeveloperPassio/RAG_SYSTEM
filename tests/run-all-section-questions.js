@@ -25,7 +25,7 @@ for (const item of questions) {
     const answer = typeof payload.answer === 'string' ? payload.answer.trim() : '';
     const sources = Array.isArray(payload.sources) ? payload.sources : [];
     const sourceIds = new Set(sources.map(source => Number(source.chunkId)));
-    const citations = [...answer.matchAll(/\[Chunk\s+(\d+)\]/g)].map(match => Number(match[1]));
+    const citations = [...answer.matchAll(/\[Chunk\s+(\d+)\b[^\]]*\]/g)].map(match => Number(match[1]));
     const invalidCitations = citations.filter(id => !sourceIds.has(id));
     const refusal = answer.toLowerCase().includes("couldn't find enough information");
 
