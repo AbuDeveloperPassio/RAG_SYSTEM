@@ -86,6 +86,30 @@ function topicScore(question, content) {
   return 0.05;
 }
 
+function isAdjectiveDefinitionQuestion(question) {
+  return /\\b(?:what is|define|definition of|meaning of)\\b.{0,35}\\badjectives?\\b|\\bwhat are adjectives\\b/i.test(question);
+}
+
+function retrieveAdjectiveDefinition() {
+  // Chunk 391 contains the book's introductory definition and examples.
+  const index = chunks.findIndex(chunk =>
+    /old man was walking/i.test(chunk.content) &&
+    /adjective/i.test(chunk.content) &&
+    /describ/i.test(chunk.content)
+  );
+  if (index === -1) return [];
+
+  const chunk = chunks[index];
+  return [{
+    id: chunk.id,
+    content: chunk.content,
+    score: 1,
+    semantic: 0,
+    keyword: 1,
+    topic: 1
+  }];
+}
+
 function isPronounTypesQuestion(question) {
   return /\b(?:types|kinds|different)\s+of\s+pronouns?\b|\bpronoun\s+types\b|\bclassification\s+of\s+pronouns?\b/i.test(question);
 }
@@ -144,6 +168,11 @@ export async function retrieveContext(question, limit = 5) {
   if (isPronounTypesQuestion(question)) {
     const sectionResults = retrievePronounSections();
     if (sectionResults.length) return sectionResults;
+  }
+
+  if (isAdjectiveDefinitionQuestion(question)) {
+    const definitionResults = retrieveAdjectiveDefinition();
+    if (definitionResults.length) return definitionResults;
   }
 
   const output = await embedder([question], { pooling: 'mean', normalize: true });
