@@ -72,7 +72,7 @@ Strict grounding rules:
         }
       ],
       temperature: 0.1,
-      max_completion_tokens: 1800
+      max_completion_tokens: 3000
     });
 
     let answer = completion.choices?.[0]?.message?.content?.trim();
