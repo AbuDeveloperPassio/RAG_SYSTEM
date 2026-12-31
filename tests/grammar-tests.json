@@ -1,0 +1,62 @@
+{
+  "description": "Small baseline smoke tests based on questions already tested against the local book RAG. This is not a complete 42-section gold dataset.",
+  "apiUrl": "http://localhost:3000/api/ask",
+  "tests": [
+    {
+      "id": "adjective-definition",
+      "question": "What is an adjective?",
+      "expectedSourceChunks": [
+        391
+      ],
+      "requiredAnswerText": [
+        "describing word"
+      ],
+      "expectRefusal": false
+    },
+    {
+      "id": "pronoun-types",
+      "question": "What are the different types of pronouns?",
+      "expectedSourceChunks": [
+        52,
+        55,
+        168,
+        223,
+        291,
+        292
+      ],
+      "requiredAnswerText": [
+        "personal",
+        "possessive",
+        "reflexive",
+        "interrogative",
+        "relative"
+      ],
+      "expectRefusal": false
+    },
+    {
+      "id": "infinitive-without-to",
+      "question": "Can an infinitive be used without to? Give examples from the book.",
+      "expectedSourceChunks": [
+        272,
+        274,
+        275,
+        198
+      ],
+      "requiredAnswerText": [
+        "without",
+        "hear",
+        "dare"
+      ],
+      "expectRefusal": false
+    },
+    {
+      "id": "out-of-scope-refusal",
+      "question": "Explain quantum physics.",
+      "expectedSourceChunks": [],
+      "requiredAnswerText": [
+        "couldn't find enough information"
+      ],
+      "expectRefusal": true
+    }
+  ]
+}
