@@ -20,14 +20,26 @@ const text = await readFile(inputFile, 'utf8');
 
 const lines = [];
 let offset = 0;
+let currentPage = null;
 
 for (const rawLine of text.split('\n')) {
   const line = rawLine.trim();
   const start = offset;
   offset += rawLine.length + 1;
 
+  const pageMarker = line.match(/^--- PAGE (\d+) ---$/);
+  if (pageMarker) {
+    currentPage = Number(pageMarker[1]);
+    continue;
+  }
+
   if (line) {
-    lines.push({ text: line, start, end: start + rawLine.length });
+    lines.push({
+      text: line,
+      start,
+      end: start + rawLine.length,
+      page: currentPage
+    });
   }
 }
 
@@ -52,11 +64,13 @@ function saveChunk(group) {
 
   const start = group[0].start;
   const end = group[group.length - 1].end;
-  const content = text.slice(start, end).trim();
+  const content = group.map(line => line.text).join('\n').trim();
 
   if (content) {
     chunks.push({
       id: chunks.length + 1,
+      pageStart: group[0].page,
+      pageEnd: group[group.length - 1].page,
       start,
       end,
       content
@@ -107,9 +121,22 @@ await writeFile(
   'utf8'
 );
 
+const pagesCovered = new Set();
+for (const chunk of chunks) {
+  if (Number.isInteger(chunk.pageStart) && Number.isInteger(chunk.pageEnd)) {
+    for (let page = chunk.pageStart; page <= chunk.pageEnd; page++) {
+      pagesCovered.add(page);
+    }
+  }
+}
+
 console.log('\nParagraph-aware chunking completed!');
 console.log('Total chunks:', chunks.length);
 console.log('Target chunk size:', CHUNK_SIZE);
 console.log('Overlap:', CHUNK_OVERLAP);
+console.log('Chunks with page metadata:', chunks.filter(c =>
+  Number.isInteger(c.pageStart) && Number.isInteger(c.pageEnd)
+).length);
+console.log('Pages represented in chunks:', pagesCovered.size);
 console.log('Saved to:', outputFile);
 console.log('Next step: inspect chunks, then regenerate embeddings.');
