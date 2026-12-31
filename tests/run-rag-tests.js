@@ -33,7 +33,7 @@ for (const test of data.tests) {
       detail: Array.isArray(payload.sources) ? sources.length + ' source(s)' : 'missing'
     });
 
-    const invalidCitations = [...answer.matchAll(/\[Chunk\s+(\d+)\]/g)]
+    const invalidCitations = [...answer.matchAll(/\[Chunk\s+(\d+)\b/g)]
       .map(match => Number(match[1]))
       .filter(id => !sourceIds.has(id));
     checks.push({
