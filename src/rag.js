@@ -102,6 +102,8 @@ function retrieveAdjectiveDefinition() {
   return [{
     id: chunk.id,
     content: chunk.content,
+    pageStart: chunk.pageStart,
+    pageEnd: chunk.pageEnd,
     score: 1,
     semantic: 0,
     keyword: 1,
@@ -136,6 +138,8 @@ function retrievePronounSections() {
         selected.set(chunk.id, {
           id: chunk.id,
           content: chunk.content,
+          pageStart: chunk.pageStart,
+          pageEnd: chunk.pageEnd,
           score: offset === 0 ? 1 : 0.95,
           semantic: 0,
           keyword: 1,
@@ -185,6 +189,8 @@ export async function retrieveContext(question, limit = 5) {
     return {
       id: chunk.id,
       content: chunk.content,
+      pageStart: chunk.pageStart,
+      pageEnd: chunk.pageEnd,
       score,
       semantic,
       keyword,
