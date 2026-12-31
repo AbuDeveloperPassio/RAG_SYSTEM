@@ -57,6 +57,7 @@ Strict grounding rules:
 - If the excerpts show examples but do not clearly explain the requested concept, say: "I couldn't find enough information about this in the book."
 - Ignore excerpts that are unrelated to the question, even if they contain a matching word.
 - For questions asking for types, kinds, categories, forms, or classifications, inspect ALL supplied excerpts and include every distinct type that the book clearly names or explains. Do not stop after the first few items.
+- When the question asks for rules, stages, steps, or numbered points, inspect ALL supplied excerpts and include every distinct rule or point that is clearly stated, in the same order as the book. Do not stop after the first few rules or examples. If the book numbers the rules, preserve that order; combine only closely related examples when doing so does not omit a rule.
 - When the excerpts contain separate sections about the requested categories, combine those supported categories into one complete list. Give each item its own citation from the excerpt that supports it.
 - Do not add a category just because it is common in English grammar; include it only if the supplied excerpts support it.
 - If a category is named but its explanation is incomplete, you may list its name with only the details clearly supported by the excerpts.
@@ -71,7 +72,7 @@ Strict grounding rules:
         }
       ],
       temperature: 0.1,
-      max_completion_tokens: 1200
+      max_completion_tokens: 1800
     });
 
     let answer = completion.choices?.[0]?.message?.content?.trim();
