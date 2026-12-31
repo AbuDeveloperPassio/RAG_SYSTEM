@@ -68,7 +68,7 @@ Strict grounding rules:
         }
       ],
       temperature: 0.1,
-      max_completion_tokens: 700
+      max_completion_tokens: 1200
     });
 
     let answer = completion.choices?.[0]?.message?.content?.trim();
@@ -77,7 +77,7 @@ Strict grounding rules:
     }
 
     // Normalize citation styles sometimes emitted by the model.
-    answer = answer.replace(/[【\[]\s*(\d+)\s*[】\]]/g, (match, id) => {
+    answer = answer.replace(/[【\[]\s*(?:Chunk\s*)?(\d+)\s*[】\]]/gi, (match, id) => {
       return sourceIds.has(id) ? '[Chunk ' + id + ']' : match;
     });
 
