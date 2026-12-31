@@ -37,7 +37,7 @@ app.post('/api/ask', async (req, res) => {
     const sources = await retrieveContext(question, 5);
     const sourceIds = new Set(sources.map(source => String(source.id)));
     const bookContext = sources.map(source =>
-      '[Chunk ' + source.id + ']\n' + source.content
+      '[Chunk ' + source.id + ', Book page ' + source.pageStart + (source.pageEnd !== source.pageStart ? '-' + source.pageEnd : '') + ']\n' + source.content
     ).join('\n\n---\n\n');
 
     const completion = await groq.chat.completions.create({
@@ -84,8 +84,10 @@ Strict grounding rules:
     res.json({
       answer,
       model: completion.model,
-      sources: sources.map(({ id, score }) => ({
+      sources: sources.map(({ id, pageStart, pageEnd, score }) => ({
         chunkId: id,
+        pageStart,
+        pageEnd,
         relevance: Number(score.toFixed(4))
       }))
     });
