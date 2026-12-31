@@ -87,7 +87,9 @@ function topicScore(question, content) {
 }
 
 function isAdjectiveDefinitionQuestion(question) {
-  return /\b(?:what is|define|definition of|meaning of)\b.{0,35}\badjectives?\b|\bwhat are adjectives\b/i.test(question);
+  // Match direct adjective-definition requests only, not comparisons such as
+  // "possessive adjectives vs possessive pronouns".
+  return /\bwhat is an adjective\b|\bdefine an adjective\b|\bdefinition of an adjective\b|\bmeaning of an adjective\b|\bwhat are adjectives\b/i.test(question);
 }
 
 function retrieveAdjectiveDefinition() {
@@ -151,6 +153,31 @@ function retrievePronounSections() {
   return [...selected.values()];
 }
 
+function retrieveSectionChunks(startPattern, nextSectionPattern = null, limit = 5) {
+  const startIndex = chunks.findIndex(chunk => startPattern.test(chunk.content));
+  if (startIndex === -1) return [];
+
+  const selected = [];
+  for (let i = startIndex; i < chunks.length && selected.length < limit; i++) {
+    const chunk = chunks[i];
+    if (i > startIndex && nextSectionPattern && nextSectionPattern.test(chunk.content)) {
+      break;
+    }
+
+    selected.push({
+      id: chunk.id,
+      content: chunk.content,
+      pageStart: chunk.pageStart,
+      pageEnd: chunk.pageEnd,
+      score: 1 - selected.length * 0.01,
+      semantic: 0,
+      keyword: 1,
+      topic: 1
+    });
+  }
+  return selected;
+}
+
 export async function initializeRag() {
   console.log('Loading grammar embeddings...');
   chunks = JSON.parse(await readFile(embeddingsPath, 'utf8'));
@@ -170,6 +197,53 @@ export async function retrieveContext(question, limit = 5) {
 
   if (isPronounTypesQuestion(question)) {
     const sectionResults = retrievePronounSections();
+    if (sectionResults.length) return sectionResults;
+  }
+
+  // Route clearly named grammar topics to their actual book sections.
+  if (/\bpossessive adjectives?\b/i.test(question) &&
+      /\bpossessive pronouns?\b/i.test(question)) {
+    const sectionResults = retrieveSectionChunks(
+      /SECTION\s*5[\s\S]{0,180}POSSESSIVE ADJECTIVES AND PRONOUNS/i,
+      /SECTION\s*6\b/i,
+      3
+    );
+    if (sectionResults.length) return sectionResults;
+  }
+
+  if (/\bcombining sentences\b/i.test(question)) {
+    const sectionResults = retrieveSectionChunks(
+      /SECTION\s*28[\s\S]{0,180}COMBINING SENTENCES/i,
+      /SECTION\s*29\b/i,
+      5
+    );
+    if (sectionResults.length) return sectionResults;
+  }
+
+  if (/\bidioms?\b/i.test(question)) {
+    const sectionResults = retrieveSectionChunks(
+      /SECTION\s*37[\s\S]{0,180}IDIOMS/i,
+      /SECTION\s*38\b/i,
+      5
+    );
+    if (sectionResults.length) return sectionResults;
+  }
+
+  if (/\bcountable\b/i.test(question) && /\buncountable\b/i.test(question)) {
+    const sectionResults = retrieveSectionChunks(
+      /\(A\)\s*COUNTABLES AND UNCOUNTABLES/i,
+      /SECTION\s*2\b/i,
+      2
+    );
+    if (sectionResults.length) return sectionResults;
+  }
+
+  if (/\bparts of speech\b/i.test(question) && !/\bformation\b/i.test(question)) {
+    const sectionResults = retrieveSectionChunks(
+      /INTRODUCTION\s+Parts of Speech/i,
+      /SECTION\s*31\b/i,
+      5
+    );
     if (sectionResults.length) return sectionResults;
   }
 
