@@ -16,8 +16,8 @@ function cosineSimilarity(a, b) {
 
 function tokenize(text) {
   return text.toLowerCase()
-    .replace(/[^a-z0-9\\s]/g, ' ')
-    .split(/\\s+/)
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
     .filter(Boolean)
     .map(word => {
       if (word.length > 4 && word.endsWith('ies')) return word.slice(0, -3) + 'y';
@@ -46,35 +46,35 @@ function keywordScore(question, content) {
 }
 
 const topics = [
-  ['noun', /\\bnouns?\\b/i],
-  ['adjective', /\\badjectives?\\b/i],
-  ['verb', /\\bverbs?\\b/i],
-  ['adverb', /\\badverbs?\\b/i],
-  ['pronoun', /\\bpronouns?\\b/i],
-  ['article', /\\barticles?\\b/i],
-  ['preposition', /\\bprepositions?\\b/i],
-  ['conjunction', /\\bconjunctions?\\b/i]
+  ['noun', /\bnouns?\b/i],
+  ['adjective', /\badjectives?\b/i],
+  ['verb', /\bverbs?\b/i],
+  ['adverb', /\badverbs?\b/i],
+  ['pronoun', /\bpronouns?\b/i],
+  ['article', /\barticles?\b/i],
+  ['preposition', /\bprepositions?\b/i],
+  ['conjunction', /\bconjunctions?\b/i]
 ];
 
 function topicScore(question, content) {
   const topic = topics.find(([, pattern]) => pattern.test(question));
   if (!topic) return 0;
   const [name] = topic;
-  const text = content.toLowerCase().replace(/\\s+/g, ' ');
+  const text = content.toLowerCase().replace(/\s+/g, ' ');
 
-  if (/\\bformation\\b|\\bformed\\b|\\bforming\\b|\\bform\\b/i.test(question)) {
-    const heading = new RegExp('formation\\\\s+of\\\\s+' + name + 's?', 'i');
-    const explanation = new RegExp('\\\\b' + name + 's?\\\\s+(?:are|may be)\\\\s+formed\\\\b', 'i');
+  if (/\bformation\b|\bformed\b|\bforming\b|\bform\b/i.test(question)) {
+    const heading = new RegExp('formation\\s+of\\s+' + name + 's?', 'i');
+    const explanation = new RegExp('\\b' + name + 's?\\s+(?:are|may be)\\s+formed\\b', 'i');
     if (explanation.test(text)) return 1;
     if (heading.test(text)) return 0.7;
     return 0;
   }
 
   if (name === 'pronoun' &&
-      /pronoun\\s+is\\s+used\\s+instead\\s+of\\s+a\\s+noun/i.test(text)) return 1;
+      /pronoun\s+is\s+used\s+instead\s+of\s+a\s+noun/i.test(text)) return 1;
 
   const definition = new RegExp(
-    '\\\\b' + name + 's?\\\\b.{0,70}\\\\b(?:is|are|means|called|used to describe|describes)\\\\b',
+    '\\b' + name + 's?\\b.{0,70}\\b(?:is|are|means|called|used to describe|describes)\\b',
     'i'
   );
   if (definition.test(text)) return 0.65;
@@ -87,17 +87,17 @@ function topicScore(question, content) {
 }
 
 function isPronounTypesQuestion(question) {
-  return /\\b(?:types|kinds|different)\\s+of\\s+pronouns?\\b|\\bpronoun\\s+types\\b|\\bclassification\\s+of\\s+pronouns?\\b/i.test(question);
+  return /\b(?:types|kinds|different)\s+of\s+pronouns?\b|\bpronoun\s+types\b|\bclassification\s+of\s+pronouns?\b/i.test(question);
 }
 
 function retrievePronounSections() {
   // These patterns identify actual explanatory sections, not table-of-contents entries.
   const sectionPatterns = [
-    /SECTION\\s*4[\\s\\S]{0,180}PERSONAL PRONOUNS/i,
-    /SECTION\\s*5[\\s\\S]{0,180}POSSESSIVE ADJECTIVES AND PRONOUNS/i,
-    /SECTION\\s*13[\\s\\S]{0,180}REFLEXIVE AND EMPHASIZING PRONOUNS/i,
+    /SECTION\s*4[\s\S]{0,180}PERSONAL PRONOUNS/i,
+    /SECTION\s*5[\s\S]{0,180}POSSESSIVE ADJECTIVES AND PRONOUNS/i,
+    /SECTION\s*13[\s\S]{0,180}REFLEXIVE AND EMPHASIZING PRONOUNS/i,
     /INTERROGATIVE PRONOUNS/i,
-    /SECTION\\s*27[\\s\\S]{0,180}RELATIVE CLAUSES/i
+    /SECTION\s*27[\s\S]{0,180}RELATIVE CLAUSES/i
   ];
 
   const selected = new Map();
@@ -105,7 +105,7 @@ function retrievePronounSections() {
     const index = chunks.findIndex(chunk => pattern.test(chunk.content));
     if (index === -1) continue;
 
-    // Include the heading/explanation chunk and its next chunk where the section continues.
+    // Include the section chunk and its next chunk where the explanation continues.
     for (const offset of [0, 1]) {
       const chunk = chunks[index + offset];
       if (!chunk) continue;
