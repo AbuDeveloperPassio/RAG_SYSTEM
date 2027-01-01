@@ -44,7 +44,7 @@ function buildSectionMap() {
         // The heading is not at the beginning of the chunk, so the old
         // firstBody check missed it and left every Section 1 chunk unassigned.
         if (score >= 0.16) {
-          const marker = new RegExp(`\\\\bSECTION\\\\s*${s.section}\\\\b`, 'i').exec(text);
+          const marker = new RegExp('\\bSECTION\\s*' + s.section + '\\b', 'i').exec(text);
           const markerAtEnd = marker && marker.index > text.length * 0.62;
           anchors.push({ id: markerAtEnd ? c.id + 1 : c.id, section: 1 });
         }
