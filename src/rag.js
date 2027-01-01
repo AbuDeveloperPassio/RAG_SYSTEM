@@ -422,6 +422,26 @@ export async function retrieveContext(question, limit = 5) {
     }
   }
 
+  // Section 30's introduction explains parts of speech across consecutive
+  // chunks. Keep that opening passage together instead of picking scattered
+  // semantically similar chunks from later word-formation material.
+  if (target?.section === 30 && /\\bparts?\\s+of\\s+speech\\b/i.test(q)) {
+    const sectionStart = indexed.find(doc =>
+      doc.section === 30 && /\\bSECTION\\s*30\\b/i.test(doc.content)
+    );
+    if (sectionStart) {
+      return indexed
+        .filter(doc => doc.section === 30 && doc.id >= sectionStart.id)
+        .sort((a, b) => a.id - b.id)
+        .slice(0, max)
+        .map(doc => ({
+          id: doc.id, content: doc.content, pageStart: doc.pageStart,
+          pageEnd: doc.pageEnd, section: doc.section, score: 1,
+          semantic: 1, keyword: 1, metadata: 1
+        }));
+    }
+  }
+
   if(relatedSections.size>1){
     const representatives=[...relatedSections].map(section=>{
       const record=sections.find(item=>item.section===section);
