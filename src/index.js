@@ -136,6 +136,7 @@ Strict grounding rules:
   - Do not claim the response is complete unless all relevant categories present in the supplied Section 39 excerpts have been covered. Cite the chunk that actually contains each example.
 - When the excerpts contain separate sections about the requested categories, combine those supported categories into one complete list. Give each item its own citation from the excerpt that supports it.
 - For Section 30, keep explanations of what each part of speech does separate from the later word-formation tables. Do not present suffix lists or derived-word examples as definitions of nouns, adjectives, or adverbs.
+- For questions asking what parts of speech are discussed in Section 30, use the introduction examples: noun, adjective, verb, adverb, preposition and article. Mention pronouns only as the role described in the text (a subject can be a noun or pronoun). Treat a participle as a verb form functioning as an adjective, not as a separate part of speech. Do not claim the introduction gives a complete conventional classification if it does not.
 - Do not add a category just because it is common in English grammar; include it only if the supplied excerpts support it.
 - If a category is named but its explanation is incomplete, you may list its name with only the details clearly supported by the excerpts.
 - Cite each factual explanation with the exact source format [Chunk ID], using only IDs shown in the excerpts.
