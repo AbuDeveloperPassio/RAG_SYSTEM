@@ -11,6 +11,9 @@ const root = process.env.VERCEL === '1' || process.env.VERCEL_ENV
   : moduleRoot;
 const embeddingsPath = path.join(root, 'extracted', 'Steps_to_Mastery_English_Grammar_embeddings.json');
 const inventoryPath = path.join(root, 'tests', 'grammar-sections.json');
+const chunkOffsetsPath = path.join(root, 'extracted', 'Steps_to_Mastery_English_Grammar_chunks.json');
+const extractedTextPath = path.join(root, 'extracted', 'Steps_to_Mastery_English_Grammar.txt');
+const cleanedTextPath = path.join(root, 'extracted', 'Steps_to_Mastery_English_Grammar_cleaned.txt');
 const MODEL = 'Xenova/all-MiniLM-L6-v2';
 let chunks = [], sections = [], embedder, indexed = [];
 
@@ -78,20 +81,130 @@ function buildSectionMap() {
   return map;
 }
 
+
+function buildPdfPageMap(offsetChunks, extractedText, cleanedText) {
+  const tokens = [...cleanedText.matchAll(/\S+/g)];
+  const pageMarkers = [...extractedText.matchAll(/--- PAGE (\d+) ---/g)];
+  if (!tokens.length || !pageMarkers.length) {
+    throw new Error('The OCR page markers or cleaned grammar text are missing.');
+  }
+
+  const pageByToken = new Array(tokens.length);
+  let tokenCursor = 0;
+  for (let pageIndex = 0; pageIndex < pageMarkers.length; pageIndex++) {
+    const marker = pageMarkers[pageIndex];
+    const bodyStart = marker.index + marker[0].length;
+    const bodyEnd = pageIndex + 1 < pageMarkers.length
+      ? pageMarkers[pageIndex + 1].index
+      : extractedText.length;
+    const pageNumber = Number(marker[1]);
+
+    for (const pageToken of extractedText.slice(bodyStart, bodyEnd).matchAll(/\S+/g)) {
+      const cleanToken = tokens[tokenCursor];
+      if (!cleanToken || cleanToken[0] !== pageToken[0]) {
+        throw new Error('OCR page text does not align with cleaned text at PDF page ' + pageNumber + '.');
+      }
+      pageByToken[tokenCursor++] = pageNumber;
+    }
+  }
+  if (tokenCursor !== tokens.length || pageByToken.some(page => !Number.isInteger(page))) {
+    throw new Error('OCR page text and cleaned grammar text have different token sequences.');
+  }
+
+  const firstTokenAfter = offset => {
+    let low = 0, high = tokens.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (tokens[middle].index + tokens[middle][0].length <= offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const firstTokenAtOrAfter = offset => {
+    let low = 0, high = tokens.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (tokens[middle].index < offset) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+
+  const pageMap = new Map();
+  for (const chunk of offsetChunks) {
+    if (!Number.isInteger(chunk.id) || !Number.isInteger(chunk.start) ||
+        !Number.isInteger(chunk.end) || chunk.end <= chunk.start) {
+      throw new Error('A corpus chunk has invalid source offsets.');
+    }
+    const first = firstTokenAfter(chunk.start);
+    const last = firstTokenAtOrAfter(chunk.end) - 1;
+    if (first >= tokens.length || last < first) {
+      throw new Error('Could not map corpus chunk ' + chunk.id + ' to a source PDF page.');
+    }
+    pageMap.set(chunk.id, {
+      pageStart: pageByToken[first],
+      pageEnd: pageByToken[last]
+    });
+  }
+  return pageMap;
+}
+
 export async function initializeRag() {
   // Vercel's deployment filesystem is read-only. Keep the Transformers.js
   // download cache in its writable scratch directory instead of node_modules.
   if (process.env.TRANSFORMERS_CACHE_DIR || process.env.VERCEL === '1' || process.env.VERCEL_ENV) {
     env.cacheDir = process.env.TRANSFORMERS_CACHE_DIR || '/tmp/grammar-tutor-transformers-cache';
   }
-  chunks = JSON.parse(await readFile(embeddingsPath, 'utf8'));
+  let loadedChunks = JSON.parse(await readFile(embeddingsPath, 'utf8'));
   const inventory = JSON.parse(await readFile(inventoryPath, 'utf8'));
   sections = inventory.parts.flatMap(p => p.sections);
-  if (!Array.isArray(chunks) || chunks.length !== 542 || sections.length !== 42) throw new Error('Unexpected corpus or section inventory.');
+  if (!Array.isArray(loadedChunks) || ![542, 864].includes(loadedChunks.length) || sections.length !== 42) {
+    throw new Error('Unexpected corpus or section inventory.');
+  }
+
+  const needsPageMetadata = loadedChunks.some(c =>
+    !Number.isInteger(c.pageStart) || !Number.isInteger(c.pageEnd)
+  );
+  if (needsPageMetadata) {
+    const offsetChunks = JSON.parse(await readFile(chunkOffsetsPath, 'utf8'));
+    if (!Array.isArray(offsetChunks) || offsetChunks.length !== loadedChunks.length ||
+        offsetChunks.some((c, index) =>
+          c.id !== loadedChunks[index]?.id || c.content !== loadedChunks[index]?.content
+        )) {
+      throw new Error('Chunk offsets do not align with the embedding corpus.');
+    }
+    const [extractedText, cleanedText] = await Promise.all([
+      readFile(extractedTextPath, 'utf8'),
+      readFile(cleanedTextPath, 'utf8')
+    ]);
+    const pageMap = buildPdfPageMap(offsetChunks, extractedText, cleanedText);
+    loadedChunks = loadedChunks.map(c => ({
+      ...c,
+      pageStart: Number.isInteger(c.pageStart) ? c.pageStart : pageMap.get(c.id)?.pageStart,
+      pageEnd: Number.isInteger(c.pageEnd) ? c.pageEnd : pageMap.get(c.id)?.pageEnd
+    }));
+  }
+
+  const uniqueIds = new Set(loadedChunks.map(c => c.id));
+  const validRows = loadedChunks.every(c =>
+    Number.isInteger(c.id) &&
+    typeof c.content === 'string' &&
+    c.content.trim().length > 0 &&
+    Array.isArray(c.embedding) &&
+    c.embedding.length === 384 &&
+    Number.isInteger(c.pageStart) &&
+    Number.isInteger(c.pageEnd) &&
+    c.pageStart > 0 &&
+    c.pageEnd >= c.pageStart
+  );
+  if (!validRows || uniqueIds.size !== loadedChunks.length) {
+    throw new Error('The corpus has invalid embeddings, duplicate IDs, or missing source-page metadata.');
+  }
+  chunks = loadedChunks;
   const sectionMap = buildSectionMap();
   indexed = chunks.map(c => ({ ...c, section: sectionMap.get(c.id) ?? null, terms: terms(c.content), termSet: new Set(terms(c.content)) }));
   embedder = await pipeline('feature-extraction', MODEL);
-  console.log(`RAG ready: ${chunks.length} existing embeddings; ${sections.length} section descriptors.`);
+  console.log(`RAG ready: ${chunks.length} existing embeddings; ${sections.length} section descriptors; source PDF pages verified.`);
 }
 
 export function identifySection(question) {

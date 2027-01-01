@@ -101,7 +101,7 @@ app.post('/api/ask', (req, res, next) => {
       model: 'retrieval-refusal', generation: { finishReason: 'stop', usage: null }, sources: []
     });
     const bookContext = sources.map(source =>
-      '[Chunk ' + source.id + ', Book page ' + source.pageStart + (source.pageEnd !== source.pageStart ? '-' + source.pageEnd : '') + ']\n' + source.content
+      '[Chunk ' + source.id + ', Source PDF page ' + source.pageStart + (source.pageEnd !== source.pageStart ? '-' + source.pageEnd : '') + ']\n' + source.content
     ).join('\n\n---\n\n');
 
     const completion = await generateCompletion({

@@ -25,6 +25,9 @@ if (!functionRoot) throw new Error('Could not find the built Express function fo
 
 const dataFiles = [
   'extracted/Steps_to_Mastery_English_Grammar_embeddings.json',
+  'extracted/Steps_to_Mastery_English_Grammar_chunks.json',
+  'extracted/Steps_to_Mastery_English_Grammar.txt',
+  'extracted/Steps_to_Mastery_English_Grammar_cleaned.txt',
   'tests/grammar-sections.json'
 ];
 
@@ -33,12 +36,13 @@ for (const relativePath of dataFiles) {
   const target = path.join(functionRoot, relativePath);
   await mkdir(path.dirname(target), { recursive: true });
   await copyFile(source, target);
-  const sourceJson = JSON.parse(await readFile(source, 'utf8'));
-  const targetJson = JSON.parse(await readFile(target, 'utf8'));
-  if (JSON.stringify(targetJson) !== JSON.stringify(sourceJson)) {
-    throw new Error(`Staged function data differs from its source: ${relativePath}`);
+  const sourceBytes = await readFile(source);
+  const targetBytes = await readFile(target);
+  if (!sourceBytes.equals(targetBytes)) {
+    throw new Error(\`Staged function data differs from its source: \${relativePath}\`);
   }
-  console.log(`Staged ${relativePath} (${(await readFile(target)).byteLength} bytes).`);
+  if (relativePath.endsWith('.json')) JSON.parse(targetBytes.toString('utf8'));
+  console.log(\`Staged \${relativePath} (\${targetBytes.byteLength} bytes).\`);
 }
 
 // Transformers.js imports sharp while loading, even for text-only embeddings.
@@ -61,10 +65,16 @@ for (const filename of sharpWasmFiles) {
 }
 
 const embeddings = JSON.parse(await readFile(path.join(functionRoot, dataFiles[0]), 'utf8'));
-const inventory = JSON.parse(await readFile(path.join(functionRoot, dataFiles[1]), 'utf8'));
+const chunkOffsets = JSON.parse(await readFile(path.join(functionRoot, dataFiles[1]), 'utf8'));
+const inventory = JSON.parse(await readFile(path.join(functionRoot, dataFiles[4]), 'utf8'));
 const sectionCount = inventory.parts.flatMap(part => part.sections || []).length;
-if (embeddings.length !== 542 || sectionCount !== 42) {
-  throw new Error(`Unexpected function data counts: ${embeddings.length} embeddings, ${sectionCount} sections.`);
+if (![542, 864].includes(embeddings.length) || chunkOffsets.length !== embeddings.length || sectionCount !== 42) {
+  throw new Error(\`Unexpected function data counts: \${embeddings.length} embeddings, \${chunkOffsets.length} offset rows, \${sectionCount} sections.\`);
+}
+if (chunkOffsets.some((chunk, index) =>
+  chunk.id !== embeddings[index]?.id || chunk.content !== embeddings[index]?.content
+)) {
+  throw new Error('Function chunk offsets do not align with the embedding IDs and text.');
 }
 
-console.log(`Verified function-local data: ${embeddings.length} embeddings and ${sectionCount} sections.`);
+console.log(\`Verified function-local data: \${embeddings.length} embeddings, matching offsets, and \${sectionCount} section descriptors.\`);

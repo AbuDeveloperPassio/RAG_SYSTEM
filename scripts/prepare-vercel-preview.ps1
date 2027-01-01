@@ -98,6 +98,9 @@ try {
 
   $dataPaths = @(
     'extracted\Steps_to_Mastery_English_Grammar_embeddings.json',
+    'extracted\Steps_to_Mastery_English_Grammar_chunks.json',
+    'extracted\Steps_to_Mastery_English_Grammar.txt',
+    'extracted\Steps_to_Mastery_English_Grammar_cleaned.txt',
     'tests\grammar-sections.json'
   )
   $sourceHashes = @{}
@@ -114,7 +117,9 @@ try {
   $embeddingData = Get-Content -Raw -LiteralPath (Join-Path $targetFunction.FullName $dataPaths[0]) | ConvertFrom-Json
   $sectionInventory = Get-Content -Raw -LiteralPath (Join-Path $targetFunction.FullName $dataPaths[1]) | ConvertFrom-Json
   $sectionCount = @($sectionInventory.parts | ForEach-Object { $_.sections } | Where-Object { $null -ne $_ } | ForEach-Object { $_ }).Count
-  if ($embeddingData.Count -ne 542) { throw "Expected 542 embeddings; found $($embeddingData.Count)." }
+  $offsetData = Get-Content -Raw -LiteralPath (Join-Path $targetFunction.FullName $dataPaths[1]) | ConvertFrom-Json
+  if ($embeddingData.Count -ne 542) { throw "Expected the final local dataset of 542 embeddings; found $($embeddingData.Count)." }
+  if ($offsetData.Count -ne $embeddingData.Count) { throw "Expected matching chunk offsets; found $($offsetData.Count)." }
   if ($sectionCount -ne 42) { throw "Expected 42 section descriptors; found $sectionCount." }
   $checks['Embeddings'] = "$($embeddingData.Count) present; SHA-256 matches source"
   $checks['Section descriptors'] = "$sectionCount present; SHA-256 matches source"
@@ -150,7 +155,7 @@ try {
     throw 'Expected static filesystem routing and the Express fallback route in output config.'
   }
   $checks['API/static routing'] = 'Express function present; static filesystem phase and frontend assets present'
-  $checks['Private data'] = 'Both JSON files are inside index.func; neither is in output/static'
+  $checks['Private data'] = 'All five corpus inputs are inside index.func; none is in output/static'
 
   Write-Host ''
   Write-Host 'PREVIEW ARTIFACT REPORT'
