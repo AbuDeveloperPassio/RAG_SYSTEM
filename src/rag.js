@@ -425,9 +425,9 @@ export async function retrieveContext(question, limit = 5) {
   // Section 30's introduction explains parts of speech across consecutive
   // chunks. Keep that opening passage together instead of picking scattered
   // semantically similar chunks from later word-formation material.
-  if (target?.section === 30 && /\\bparts?\\s+of\\s+speech\\b/i.test(q)) {
+  if (target?.section === 30 && /\bparts?\s+of\s+speech\b/i.test(q)) {
     const sectionStart = indexed.find(doc =>
-      doc.section === 30 && /\\bSECTION\\s*30\\b/i.test(doc.content)
+      doc.section === 30 && /\bSECTION\s*30\b/i.test(doc.content)
     );
     if (sectionStart) {
       return indexed
