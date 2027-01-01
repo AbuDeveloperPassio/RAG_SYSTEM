@@ -213,14 +213,26 @@ export function identifySection(question) {
   const q = new Set(terms(question).filter(t => !STOP.has(t)));
   const normalizedTerms=terms(question);
   const normalizedQuestion = ` ${normalizedTerms.join(' ')} `;
-  let subtopicLeader=null, subtopicLength=0;
-  for(const s of sections) for(const subtopic of s.subtopics||[]){
-    const phrase=terms(subtopic);
-    if(phrase.length>=3 && phrase.length>subtopicLength && normalizedQuestion.includes(` ${phrase.join(' ')} `)){
-      subtopicLeader=s;subtopicLength=phrase.length;
+
+  // Prefer explicit topic phrases from the section titles and subtopics.
+  // This is important for two-word topics such as "definite article".
+  let explicitLeader = null, explicitLength = 0;
+  for (const s of sections) {
+    const labels = [s.title, ...(s.subtopics || [])];
+    for (const label of labels) {
+      const phrase = terms(label);
+      for (let length = phrase.length; length >= 2; length--) {
+        for (let start = 0; start + length <= phrase.length; start++) {
+          const candidate = phrase.slice(start, start + length);
+          if (normalizedQuestion.includes(` ${candidate.join(' ')} `) && length > explicitLength) {
+            explicitLeader = s;
+            explicitLength = length;
+          }
+        }
+      }
     }
   }
-  if(subtopicLeader) return subtopicLeader;
+  if (explicitLeader) return explicitLeader;
   let best=null, bestScore=0;
   let phraseLeader=null, phraseRate=0;
   for (const s of sections) {
@@ -251,6 +263,56 @@ function bm25(question, docs) {
       score += idf * tf*2.2/(tf+1.2*(0.25+0.75*d.terms.length/Math.max(1,avg)));
     } return score;
   });
+}
+
+
+function countPhrase(tokens, phrase) {
+  if (!phrase.length || phrase.length > tokens.length) return 0;
+  let count = 0;
+  for (let i = 0; i <= tokens.length - phrase.length; i++) {
+    let matches = true;
+    for (let j = 0; j < phrase.length; j++) {
+      if (tokens[i + j] !== phrase[j]) { matches = false; break; }
+    }
+    if (matches) count++;
+  }
+  return count;
+}
+
+function requestedSubtopicWindows(question, target, maxDocs) {
+  if (!target?.subtopics?.length) return [];
+  const queryTokens = terms(question);
+  const topicRecords = target.subtopics
+    .map(label => ({ label, tokens: terms(label) }))
+    .filter(topic => topic.tokens.length >= 2);
+
+  let matchedTopics = topicRecords.filter(topic => countPhrase(queryTokens, topic.tokens) > 0);
+  // Do not treat "present perfect" as a separate request when it appears only
+  // inside "present perfect continuous". Keep it when the question mentions
+  // both phrases independently.
+  matchedTopics = matchedTopics.filter(topic => !matchedTopics.some(longer =>
+    longer.tokens.length > topic.tokens.length &&
+    topic.tokens.every((token, index) => longer.tokens[index] === token) &&
+    countPhrase(queryTokens, topic.tokens) === countPhrase(queryTokens, longer.tokens)
+  ));
+  if (!matchedTopics.length) return [];
+
+  const sectionDocs = indexed.filter(doc => doc.section === target.section).sort((a, b) => a.id - b.id);
+  const anchors = topicRecords.map(topic => {
+    const first = sectionDocs.find(doc => countPhrase(doc.terms, topic.tokens) > 0);
+    return first ? { label: topic.label, id: first.id } : null;
+  }).filter(Boolean).sort((a, b) => a.id - b.id);
+
+  return matchedTopics.map(topic => {
+    const anchor = anchors.find(item => item.label === topic.label);
+    if (!anchor) return null;
+    const nextAnchor = anchors.find(item => item.id > anchor.id);
+    const end = Math.min(
+      nextAnchor?.id ?? anchor.id + maxDocs,
+      anchor.id + maxDocs
+    );
+    return { label: topic.label, start: anchor.id, end };
+  }).filter(Boolean).sort((a, b) => a.start - b.start);
 }
 
 function intentCoverage(question, content) {
@@ -293,7 +355,10 @@ export async function retrieveContext(question, limit = 5) {
         const inQualified=shared.some(token=>qualified(s.section,token));
         relatedPriority.set(s.section,inTitle?1:inQualified?.82:inSubtopics?.62:0);
       }
-      if(relatedSections.size>1) target=null;
+      // An exact section/topic match outranks broad word overlap.
+      // For example, "parts of speech" should stay in Section 30 rather than
+      // expanding into Section 24 merely because it also contains "speech". 
+      if(relatedSections.size>1 && !target) target=null;
     }
   }
   let candidates = indexed.map((d,i) => {
@@ -316,6 +381,36 @@ export async function retrieveContext(question, limit = 5) {
   const chosen = [];
   const requestedLimit=Math.max(1,Number(limit)||5);
   const max = Math.min(12,Math.max(requestedLimit,relatedSections.size>1?relatedSections.size:0));
+
+  // If the learner explicitly names one or more book subtopics, retrieve from
+  // the corresponding topic spans rather than another topic in the same section.
+  const topicWindows = target ? requestedSubtopicWindows(q, target, max) : [];
+  if (topicWindows.length) {
+    const candidateById = new Map(candidates.map(item => [item.d.id, item]));
+    const perWindow = topicWindows.length > 1 ? Math.max(2, Math.floor(max / topicWindows.length)) : max;
+    const selected = [];
+    for (const window of topicWindows) {
+      const docs = indexed
+        .filter(doc => doc.section === target.section && doc.id >= window.start && doc.id < window.end)
+        .sort((a, b) => a.id - b.id)
+        .slice(0, perWindow);
+      for (const doc of docs) {
+        if (selected.some(item => item.d.id === doc.id)) continue;
+        selected.push(candidateById.get(doc.id) || {
+          d: doc, semantic: 0, keyword: 0, metadata: 1, listEvidence: 0,
+          definitionEvidence: 0, score: top.score
+        });
+      }
+    }
+    if (selected.length) {
+      return selected.sort((a, b) => a.d.id - b.d.id).map(x => ({
+        id: x.d.id, content: x.d.content, pageStart: x.d.pageStart,
+        pageEnd: x.d.pageEnd, section: x.d.section, score: x.score,
+        semantic: x.semantic, keyword: x.keyword, metadata: x.metadata
+      }));
+    }
+  }
+
   if(relatedSections.size>1){
     const representatives=[...relatedSections].map(section=>{
       const record=sections.find(item=>item.section===section);
@@ -340,7 +435,7 @@ export async function retrieveContext(question, limit = 5) {
     }
   }
   for (const x of candidates) {
-    const sameSection = target ? (x.d.section === target.section || x.metadata >= .24) : top.d.section != null && x.d.section === top.d.section;
+    const sameSection = target ? x.d.section === target.section : top.d.section != null && x.d.section === top.d.section;
     const adjacent = chosen.some(y => Math.abs(y.d.id-x.d.id)===1 && y.d.section===x.d.section);
     const threshold = x.score >= top.score*.57 && (x.semantic >= .16 || x.keyword >= .12 || x.listEvidence);
     if (!chosen.length || (chosen.length < max && threshold && (target ? sameSection : (sameSection || x.score >= top.score*.82)))) {
