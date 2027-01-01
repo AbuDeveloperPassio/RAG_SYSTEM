@@ -1,27 +1,71 @@
 import 'dotenv/config';
 import express from 'express';
 import Groq from 'groq-sdk';
+import { AnswerCache } from './answer-cache.js';
+import { ProviderState } from './provider-state.js';
+import { generateCompletion } from './llm-provider.js';
+import { RequestLimiter } from './request-limiter.js';
 import { initializeRag, retrieveContext } from './rag.js';
+import { alignEnumeratedCitations } from './citation-utils.js';
+import { publicGroqError } from './groq-errors.js';
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = Number(process.env.PORT) || 3000;
-const MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const PROVIDER = String(process.env.AI_PROVIDER || 'groq').trim().toLowerCase();
+const MODEL = PROVIDER === 'ollama'
+  ? (process.env.OLLAMA_MODEL || 'llama3.2:3b')
+  : (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile');
+const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
+const answerCache = new AnswerCache({ ttlMs: Number(process.env.ANSWER_CACHE_TTL_MS) || 60 * 60 * 1000 });
+const providerState = new ProviderState();
+const requestLimiter = new RequestLimiter({
+  maxRequests: Number(process.env.API_RATE_LIMIT_MAX) || 30,
+  windowMs: Number(process.env.API_RATE_LIMIT_WINDOW_MS) || 60_000
+});
+const trustedProxyHops = Number(process.env.TRUST_PROXY_HOPS) || 0;
 
 app.use(express.json({ limit: '1mb' }));
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+  next();
+});
 app.use(express.static('public'));
+if (trustedProxyHops > 0) app.set('trust proxy', trustedProxyHops);
 
-if (!process.env.GROQ_API_KEY) {
+if (!['groq', 'ollama'].includes(PROVIDER)) {
+  console.error('AI_PROVIDER must be either "groq" or "ollama".');
+  process.exit(1);
+}
+if (PROVIDER === 'groq' && !process.env.GROQ_API_KEY) {
   console.error('Missing GROQ_API_KEY. Add it to your .env file.');
   process.exit(1);
 }
 
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+const groq = PROVIDER === 'groq' ? new Groq({ apiKey: process.env.GROQ_API_KEY }) : null;
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'grammar-rag-api' });
+  res.json({ status: 'ok', service: 'grammar-rag-api', provider: PROVIDER, model: MODEL });
 });
 
-app.post('/api/ask', async (req, res) => {
+app.post('/api/ask', (req, res, next) => {
+  const decision = requestLimiter.consume(req.ip || req.socket.remoteAddress || 'unknown');
+  res.set('X-RateLimit-Limit', String(requestLimiter.maxRequests));
+  res.set('X-RateLimit-Remaining', String(decision.remaining));
+  if (!decision.allowed) {
+    res.set('Retry-After', String(decision.retryAfterSeconds));
+    return res.status(429).json({
+      error: `Too many questions from this connection. Please wait about ${decision.retryAfterSeconds} second(s) and try again.`,
+      code: 'API_RATE_LIMITED',
+      retryAfterSeconds: decision.retryAfterSeconds
+    });
+  }
+  next();
+}, async (req, res) => {
   try {
     const question = typeof req.body?.question === 'string'
       ? req.body.question.trim()
@@ -34,14 +78,37 @@ app.post('/api/ask', async (req, res) => {
       return res.status(400).json({ error: 'Question must be 1000 characters or fewer.' });
     }
 
+    const cacheKey = `${PROVIDER}:${MODEL}:${question.toLocaleLowerCase().replace(/\s+/g, ' ').trim()}`;
+    const cached = answerCache.get(cacheKey);
+    if (cached) {
+      res.set('X-Answer-Cache', 'HIT');
+      return res.json(cached);
+    }
+    const retryAfterSeconds = providerState.remainingSeconds(PROVIDER);
+    if (retryAfterSeconds > 0) {
+      res.set('Retry-After', String(retryAfterSeconds));
+      return res.status(429).json({
+        error: `The AI service is rate limited. Please wait about ${Math.ceil(retryAfterSeconds / 60)} minute(s) before trying again.`,
+        code: 'AI_RATE_LIMITED',
+        retryAfterSeconds
+      });
+    }
+
     const sources = await retrieveContext(question, 5);
     const sourceIds = new Set(sources.map(source => String(source.id)));
+    if (!sources.length) return res.json({
+      answer: "I couldn't find enough information about this in the book.",
+      model: 'retrieval-refusal', generation: { finishReason: 'stop', usage: null }, sources: []
+    });
     const bookContext = sources.map(source =>
       '[Chunk ' + source.id + ', Book page ' + source.pageStart + (source.pageEnd !== source.pageStart ? '-' + source.pageEnd : '') + ']\n' + source.content
     ).join('\n\n---\n\n');
 
-    const completion = await groq.chat.completions.create({
+    const completion = await generateCompletion({
+      provider: PROVIDER,
       model: MODEL,
+      groqClient: groq,
+      ollamaBaseUrl: OLLAMA_BASE_URL,
       messages: [
         {
           role: 'system',
@@ -67,6 +134,7 @@ Strict grounding rules:
   - Keep material nouns with a different plural meaning separate; the excerpts give tin/tins, stone/stones, and salt/salts. Do not classify air/airs as a material noun.
   - Do not claim the response is complete unless all relevant categories present in the supplied Section 39 excerpts have been covered. Cite the chunk that actually contains each example.
 - When the excerpts contain separate sections about the requested categories, combine those supported categories into one complete list. Give each item its own citation from the excerpt that supports it.
+- For Section 30, keep explanations of what each part of speech does separate from the later word-formation tables. Do not present suffix lists or derived-word examples as definitions of nouns, adjectives, or adverbs.
 - Do not add a category just because it is common in English grammar; include it only if the supplied excerpts support it.
 - If a category is named but its explanation is incomplete, you may list its name with only the details clearly supported by the excerpts.
 - Cite each factual explanation with the exact source format [Chunk ID], using only IDs shown in the excerpts.
@@ -78,9 +146,7 @@ Strict grounding rules:
           role: 'user',
           content: 'Question: ' + question + '\n\nBook excerpts:\n' + bookContext
         }
-      ],
-      temperature: 0.1,
-      max_completion_tokens: 3000
+      ]
     });
 
     let answer = completion.choices?.[0]?.message?.content?.trim();
@@ -93,23 +159,59 @@ Strict grounding rules:
       return sourceIds.has(id) ? '[Chunk ' + id + ']' : match;
     });
 
-    res.json({
+    const finishReason = completion.choices?.[0]?.finish_reason ?? null;
+    if (finishReason === 'length') {
+      return res.status(502).json({
+        error: 'The answer was cut off. Please narrow the question and try again.',
+        generation: { finishReason, usage: completion.usage ?? null }
+      });
+    }
+
+    // Remove citations that do not refer to context actually sent to the model.
+    answer = answer.replace(/\[Chunk\s+(\d+)\]/g, (citation, id) =>
+      sourceIds.has(id) ? citation : ''
+    ).replace(/[ \t]{2,}/g, ' ').trim();
+    const aligned = alignEnumeratedCitations(answer, sources);
+    if (!aligned.valid) {
+      return res.status(502).json({ error: 'The AI returned a list item that could not be verified against its cited book excerpts.' });
+    }
+    answer = aligned.answer;
+    const isBookRefusal = /couldn't find enough information about this in the book/i.test(answer);
+    if (!isBookRefusal && !/\[Chunk\s+\d+\]/.test(answer)) {
+      return res.status(502).json({ error: 'The AI returned an answer without a verifiable book citation. Please try again.' });
+    }
+
+    const payload = {
       answer,
       model: completion.model,
       generation: {
-        finishReason: completion.choices?.[0]?.finish_reason ?? null,
+        finishReason,
         usage: completion.usage ?? null
       },
-      sources: sources.map(({ id, pageStart, pageEnd, score }) => ({
+      sources: sources.map(({ id, pageStart, pageEnd, score, content }) => ({
         chunkId: id,
         pageStart,
         pageEnd,
+        excerpt: content,
         relevance: Number(score.toFixed(4))
       }))
-    });
+    };
+    answerCache.set(cacheKey, payload);
+    res.set('X-Answer-Cache', 'MISS');
+    res.json(payload);
   } catch (error) {
-    console.error('Question request failed:', error.message);
-    res.status(500).json({ error: 'Unable to answer right now. Check the server terminal for details.' });
+    const failure = publicGroqError(error);
+    // Log only provider status and a stable code. Provider messages can contain
+    // account details and are not needed to diagnose rate limiting in the UI.
+    const providerCode = error?.error?.code || error?.code;
+    console.error('Question request failed:', `status=${error?.status || 'internal'}`, `code=${typeof providerCode === 'string' ? providerCode : 'unclassified'}`);
+    if (Number(error?.status || error?.statusCode) === 429) {
+      providerState.block(PROVIDER, failure.body.retryAfterSeconds);
+      const retryAfterSeconds = providerState.remainingSeconds(PROVIDER);
+      failure.body.retryAfterSeconds = retryAfterSeconds;
+    }
+    if (failure.body.retryAfterSeconds) res.set('Retry-After', String(failure.body.retryAfterSeconds));
+    res.status(failure.status).json(failure.body);
   }
 });
 
@@ -117,7 +219,7 @@ try {
   await initializeRag();
   app.listen(PORT, () => {
     console.log('Grammar RAG API running at http://localhost:' + PORT);
-    console.log('Using Groq model:', MODEL);
+    console.log(`Using AI provider: ${PROVIDER}; model: ${MODEL}`);
   });
 } catch (error) {
   console.error('Failed to start RAG server:', error);

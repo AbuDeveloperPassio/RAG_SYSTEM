@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#183b35">
+  <meta name="description" content="Ask questions about Steps to Mastery English Grammar and see the book sources.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/book.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <title>Grammar Book Tutor</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Conversations">
+      <div class="brand"><span class="brand-mark">G</span><div><strong>Grammar Tutor</strong><small>Steps to Mastery</small></div></div>
+      <button id="new-chat" class="new-chat">＋ <span>New conversation</span></button>
+      <div class="history-heading">Recent conversations</div>
+      <nav id="history" class="history"></nav>
+      <div class="sidebar-foot">Answers are grounded in the book excerpts shown below.</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><button id="menu" class="icon-button" aria-label="Open conversations">☰</button><div><strong id="chat-title">New conversation</strong><span>Book-based grammar answers</span></div><span class="online-dot" title="API connection is checked when you ask"></span></header>
+      <section id="messages" class="messages" aria-live="polite">
+        <div class="welcome"><div class="welcome-icon">Aa</div><h1>Ask your grammar book</h1><p>Ask about a rule, example, or section. Each answer includes the book pages and excerpts used.</p><div class="suggestions"><button>How is the simple past formed?</button><button>What are the uses of the past continuous?</button><button>Explain plural formation and exceptions.</button></div></div>
+      </section>
+      <form id="ask-form" class="composer"><label class="sr-only" for="question">Your question</label><textarea id="question" rows="1" maxlength="1000" placeholder="Ask a question about English grammar…" required></textarea><button id="send" type="submit" aria-label="Send question">➤</button><small>Answers use the book’s available text. Check the cited excerpts.</small></form>
+    </main>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

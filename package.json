@@ -2,8 +2,11 @@
   "name": "rag_system",
   "version": "1.0.0",
   "main": "index.js",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/retrieval-quality.test.js",
     "start": "node src/index.js"
   },
   "repository": {
