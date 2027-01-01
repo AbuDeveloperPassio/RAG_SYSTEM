@@ -39,7 +39,17 @@ function buildSectionMap() {
       if (!numbered.includes(s.section)) continue;
       const nearText = chunks.slice(ci,ci+3).map(x=>x.content||'').join(' ');
       const score = overlapScore(s.title, new Set(terms(nearText)));
-      if(s.section===1) continue;
+      if (s.section === 1) {
+        // Section 1 starts inside an OCR-overlap chunk after the foreword.
+        // The heading is not at the beginning of the chunk, so the old
+        // firstBody check missed it and left every Section 1 chunk unassigned.
+        if (score >= 0.16) {
+          const marker = new RegExp(`\\\\bSECTION\\\\s*${s.section}\\\\b`, 'i').exec(text);
+          const markerAtEnd = marker && marker.index > text.length * 0.62;
+          anchors.push({ id: markerAtEnd ? c.id + 1 : c.id, section: 1 });
+        }
+        continue;
+      }
       // Avoid OCR false positives from body text such as “section 34” alone.
       if (score >= 0.16 || /\b(?:section|chapter)\s*\d+\s*[:.\-]/i.test(text)) {
         const marker = new RegExp(`\\bSECTION\\s*${s.section}\\b`, 'i').exec(text);
