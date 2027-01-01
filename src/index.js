@@ -34,6 +34,7 @@ app.use((_req, res, next) => {
   res.set('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
   next();
 });
+app.get('/', (_req, res) => res.redirect(302, '/index.html'));
 app.use(express.static('public'));
 if (trustedProxyHops > 0) app.set('trust proxy', trustedProxyHops);
 
