@@ -95,7 +95,7 @@ app.post('/api/ask', (req, res, next) => {
       });
     }
 
-    const sources = await retrieveContext(question, 5);
+    const sources = await retrieveContext(question, 8);
     const sourceIds = new Set(sources.map(source => String(source.id)));
     if (!sources.length) return res.json({
       answer: "I couldn't find enough information about this in the book.",
