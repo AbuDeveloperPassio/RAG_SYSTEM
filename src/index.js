@@ -15,7 +15,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const PROVIDER = String(process.env.AI_PROVIDER || 'groq').trim().toLowerCase();
 const MODEL = PROVIDER === 'ollama'
   ? (process.env.OLLAMA_MODEL || 'llama3.2:3b')
-  : (process.env.GROQ_MODEL || 'llama-3.3-70b-versatile');
+  : (process.env.GROQ_MODEL || 'openai/gpt-oss-120b');
 const OLLAMA_BASE_URL = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
 const answerCache = new AnswerCache({ ttlMs: Number(process.env.ANSWER_CACHE_TTL_MS) || 60 * 60 * 1000 });
 const providerState = new ProviderState();

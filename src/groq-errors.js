@@ -21,6 +21,9 @@ export function publicGroqError(error) {
   if (status === 401 || status === 403) {
     return { status: 502, body: { error: 'The AI service rejected authentication. Check the server configuration.', code: 'AI_AUTH_FAILED' } };
   }
+  if (status === 404 || error?.error?.code === 'model_not_found' || error?.error?.code === 'model_decommissioned') {
+    return { status: 502, body: { error: 'The configured AI model is unavailable. Check the GROQ_MODEL setting.', code: 'AI_MODEL_UNAVAILABLE' } };
+  }
   if (status === 400) {
     return { status: 502, body: { error: 'The AI service rejected the request. Check the configured model and request limits.', code: 'AI_REQUEST_REJECTED' } };
   }

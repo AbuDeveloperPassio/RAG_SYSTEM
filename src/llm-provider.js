@@ -1,11 +1,16 @@
 export async function generateCompletion({ provider, model, messages, groqClient, ollamaBaseUrl }) {
   if (provider === 'groq') {
-    return groqClient.chat.completions.create({
+    const request = {
       model,
       messages,
       temperature: 0.1,
       max_completion_tokens: 3000
-    });
+    };
+    if (model.startsWith('openai/gpt-oss-')) {
+      request.reasoning_effort = 'low';
+      request.include_reasoning = false;
+    }
+    return groqClient.chat.completions.create(request);
   }
   if (provider !== 'ollama') throw new Error('Unsupported AI provider.');
 
